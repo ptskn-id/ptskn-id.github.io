@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kompetisi Business Development Manager - Aksesoris HP</title>
-<meta name="description" content="Kompetisi terbuka mencari calon pemegang bisnis aksesoris HP merek sendiri (casing dan anti gores). Dinilai dari karya, tanpa interview.">
+<title>Asesmen Kandidat Business Development Manager - Aksesoris HP</title>
+<meta name="description" content="Rekrutmen Business Development Manager aksesoris HP merek sendiri (casing dan anti gores). Kirim lamaran, CV, dan asesmen Anda di halaman ini.">
 <style>
 :root { --navy:#14294B; --gold:#F2B705; --ink:#1B2430; --mute:#5B6675; --line:#DDE3EA; --bg:#F5F7FA; --ok:#1A8A7A; --bad:#B3261E; --blue:#1E6FB8; }
 * { box-sizing: border-box; }
@@ -71,9 +71,9 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
 </head>
 <body>
 <header><div class="wrap">
-  <span class="tag">KOMPETISI TERBUKA</span>
+  <span class="tag">REKRUTMEN &middot; ASESMEN KANDIDAT</span>
   <h1>Business Development Manager<br>Aksesoris HP</h1>
-  <p>Kami mencari satu orang untuk memegang bisnis aksesoris HP merek sendiri (casing dan anti gores), dari nol sampai berkembang. Dinilai dari karya Anda. Tanpa interview dan tanpa tes di tempat.</p>
+  <p>Kami membuka posisi Business Development Manager untuk memegang bisnis aksesoris HP merek sendiri (casing dan anti gores), dari nol sampai berkembang. Kirim lamaran dan kerjakan asesmen Anda di halaman ini. Kandidat yang lolos asesmen akan dihubungi HRD untuk tahap berikutnya.</p>
 </div></header>
 
 <div class="wrap">
@@ -83,8 +83,8 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
   <div id="infoTutup" class="pesan salah sembunyi"></div>
   <div class="card">
     <div class="aksi">
-      <button class="btn utama" id="bDaftar" onclick="buka('vDaftar')">Daftar sekarang</button>
-      <button class="btn dua" onclick="buka('vLengkapi')">Sudah daftar? Lengkapi kiriman</button>
+      <button class="btn utama" id="bDaftar" onclick="buka('vDaftar')">Kirim lamaran</button>
+      <button class="btn dua" onclick="buka('vLengkapi')">Sudah melamar? Lengkapi asesmen</button>
     </div>
     <dl class="info sembunyi" id="infoKompetisi" style="margin:16px 0 0"></dl>
   </div>
@@ -101,12 +101,12 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
   <div class="card">
     <h2>Yang Anda kirim</h2>
     <div class="grid2">
-      <div class="item"><b>1. Form pendaftaran</b><span>Data diri dan cerita satu merek yang pernah Anda bangun, lengkap dengan angka.</span></div>
+      <div class="item"><b>1. Form lamaran</b><span>Data diri dan cerita satu merek yang pernah Anda bangun, lengkap dengan angka.</span></div>
       <div class="item"><b>2. CV dan portofolio</b><span>Riwayat kerja dan bukti merek yang Anda ceritakan. PDF atau tautan.</span></div>
       <div class="item"><b>3. Rencana bisnis</b><span>Rencana membangun merek casing dan anti gores dari nol sampai 12 bulan. PDF, paling banyak 10 halaman atau 15 slide.</span></div>
       <div class="item"><b>4. Video</b><span>Anda sendiri menceritakan pengalaman dan strategi. Paling lama 5 menit, satu kali rekam.</span></div>
     </div>
-    <p class="ket" style="margin:10px 0 0">Form, CV, dan portofolio diisi saat mendaftar. Rencana bisnis dan video boleh menyusul lewat menu "Lengkapi kiriman" sebelum batas kirim.</p>
+    <p class="ket" style="margin:10px 0 0">Form, CV, dan portofolio diisi saat melamar. Rencana bisnis dan video boleh menyusul lewat menu "Lengkapi asesmen" sebelum batas kirim.</p>
   </div>
 
   <div class="card">
@@ -118,9 +118,10 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
       <div style="flex:15;background:#8E2F6B"><b>15%</b>Komunikasi</div>
     </div>
     <ul style="margin-top:12px">
-      <li>Semua peserta dinilai juri dengan lembar nilai yang sama. Juara ditentukan setelah semua nilai masuk.</li>
+      <li>Semua kandidat dinilai tim penilai dengan lembar nilai yang sama.</li>
+      <li>Kandidat yang lolos asesmen akan dihubungi HRD untuk tahap berikutnya.</li>
       <li>Karya harus buatan sendiri. Alat bantu boleh dipakai, tetapi isi dan angkanya tanggung jawab Anda.</li>
-      <li>Kiriman tanpa CV, portofolio, rencana bisnis, atau video tidak dinilai.</li>
+      <li>Asesmen tanpa CV, portofolio, rencana bisnis, atau video tidak dinilai.</li>
       <li>Rencana yang Anda kirim tetap milik Anda bila tidak terpilih.</li>
     </ul>
   </div>
@@ -174,14 +175,14 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
 <div id="vDaftar" class="sembunyi">
   <p><a href="#" onclick="buka('vBeranda');return false">&larr; Kembali</a></p>
   <div class="card">
-    <h2>Form pendaftaran</h2>
+    <h2>Form lamaran</h2>
     <div class="pesan catat">Isi dengan jujur dan pakai angka. Angka perkiraan boleh, cukup tulis "kira-kira". Form ini dinilai bersama CV dan portofolio Anda, jadi isinya harus cocok satu sama lain.</div>
     <form id="fDaftar" onsubmit="kirimDaftar(event)" novalidate>
       <div class="jebakan"><label>Situs<input type="text" id="situs" tabindex="-1" autocomplete="off"></label></div>
 
       <div class="bagian"><h3>A. Data diri</h3>
         <label for="nama">Nama lengkap</label><input type="text" id="nama" maxlength="80" autocomplete="name">
-        <label for="wa">Nomor WhatsApp <small>dipakai untuk masuk lagi saat melengkapi kiriman</small></label><input type="tel" id="wa" maxlength="16" placeholder="081234567890" autocomplete="tel">
+        <label for="wa">Nomor WhatsApp <small>dipakai untuk masuk lagi saat melengkapi asesmen</small></label><input type="tel" id="wa" maxlength="16" placeholder="081234567890" autocomplete="tel">
         <label for="domisili">Domisili</label><input type="text" id="domisili" maxlength="80" placeholder="Kota tempat tinggal">
         <label for="pekerjaan">Pekerjaan sekarang</label><input type="text" id="pekerjaan" maxlength="120">
       </div>
@@ -226,10 +227,10 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
       </div>
 
       <div class="bagian">
-        <label class="cek"><input type="checkbox" id="setuju"><span>Saya menyatakan isi form dan semua lampiran ini benar dan buatan saya sendiri. Bila terbukti tidak benar, saya bersedia digugurkan. Saya setuju data ini dipakai panitia untuk penilaian kompetisi.</span></label>
+        <label class="cek"><input type="checkbox" id="setuju"><span>Saya menyatakan isi form dan semua lampiran ini benar dan buatan saya sendiri. Bila terbukti tidak benar, saya bersedia digugurkan. Saya setuju data ini dipakai PT Satelit Komunika Nusantara untuk proses rekrutmen.</span></label>
       </div>
       <div id="pesanDaftar"></div>
-      <button class="btn utama" id="bKirim" type="submit" style="width:100%;margin-top:8px">Kirim pendaftaran</button>
+      <button class="btn utama" id="bKirim" type="submit" style="width:100%;margin-top:8px">Kirim lamaran</button>
     </form>
   </div>
 </div>
@@ -237,12 +238,12 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
 <!-- ================= BERHASIL ================= -->
 <div id="vBerhasil" class="sembunyi">
   <div class="card">
-    <h2>Pendaftaran diterima</h2>
-    <p>Terima kasih, <b id="namaBerhasil"></b>. Ini kode peserta Anda:</p>
+    <h2>Lamaran diterima</h2>
+    <p>Terima kasih, <b id="namaBerhasil"></b>. Ini kode kandidat Anda:</p>
     <div class="kode" id="kodeBerhasil"></div>
-    <div class="pesan catat"><b>Simpan kode ini</b> (tangkap layar). Kode ini dan nomor WhatsApp Anda dipakai untuk masuk lagi saat melengkapi atau mengganti kiriman.</div>
+    <div class="pesan catat"><b>Simpan kode ini</b> (tangkap layar). Kode ini dan nomor WhatsApp Anda dipakai untuk masuk lagi saat melengkapi atau mengganti berkas asesmen.</div>
     <div id="hasilUnggah"></div>
-    <button class="btn utama" style="width:100%" onclick="keLengkapi()">Lihat status kiriman saya</button>
+    <button class="btn utama" style="width:100%" onclick="keLengkapi()">Lihat status asesmen saya</button>
   </div>
 </div>
 
@@ -250,15 +251,15 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
 <div id="vLengkapi" class="sembunyi">
   <p><a href="#" onclick="buka('vBeranda');return false">&larr; Kembali</a></p>
   <div class="card" id="kMasuk">
-    <h2>Lengkapi kiriman</h2>
-    <label for="mKode">Kode peserta</label><input type="text" id="mKode" maxlength="12" placeholder="BDM-XXXXX" autocapitalize="characters">
+    <h2>Lengkapi asesmen</h2>
+    <label for="mKode">Kode kandidat</label><input type="text" id="mKode" maxlength="12" placeholder="BDM-XXXXX" autocapitalize="characters">
     <label for="mWa">Nomor WhatsApp yang didaftarkan</label><input type="tel" id="mWa" maxlength="16" placeholder="081234567890">
     <div id="pesanMasuk"></div>
     <button class="btn utama" id="bMasuk" style="width:100%;margin-top:12px" onclick="masuk()">Masuk</button>
   </div>
   <div class="card sembunyi" id="kStatus">
-    <h2>Kiriman <span id="sNama"></span></h2>
-    <p class="ket">Kode peserta: <b id="sKode"></b></p>
+    <h2>Asesmen <span id="sNama"></span></h2>
+    <p class="ket">Kode kandidat: <b id="sKode"></b></p>
     <div id="sRingkas"></div>
     <div class="daftar-kirim" id="sDaftar"></div>
     <div id="pesanStatus"></div>
@@ -322,14 +323,13 @@ function buka(id) {
   el('cerita').innerHTML = h;
 })();
 
-// ---------- info kompetisi
+// ---------- info rekrutmen
 run('apiInfo').then(function (i) {
   var h = '';
   if (i.batas) h += '<dt>Batas kirim</dt><dd>' + esc(i.batas) + '</dd>';
-  if (i.pengumuman) h += '<dt>Pengumuman juara</dt><dd>' + esc(i.pengumuman) + '</dd>';
-  if (i.hadiah) h += '<dt>Untuk juara</dt><dd>' + esc(i.hadiah) + '</dd>';
+  if (i.pengumuman) h += '<dt>Pengumuman hasil</dt><dd>' + esc(i.pengumuman) + '</dd>';
   if (h) { el('infoKompetisi').innerHTML = h; el('infoKompetisi').classList.remove('sembunyi'); }
-  if (i.kontak) el('kontak').textContent = '  |  Panitia: ' + i.kontak;
+  if (i.kontak) el('kontak').textContent = '  |  Kontak HRD: ' + i.kontak;
   if (!i.buka) {
     el('infoTutup').textContent = i.alasan;
     el('infoTutup').classList.remove('sembunyi');
@@ -374,7 +374,7 @@ function kirimDaftar(ev) {
   } catch (e) { pesan('pesanDaftar', 'salah', e.message); return; }
   var b = el('bKirim');
   b.disabled = true;
-  pesan('pesanDaftar', 'catat', 'Mengirim pendaftaran. Jangan tutup halaman ini.');
+  pesan('pesanDaftar', 'catat', 'Mengirim lamaran. Jangan tutup halaman ini.');
   run('apiDaftar', d).then(function (r) {
     sesi = { kode: r.kode, wa: d.wa };
     try { localStorage.setItem('bdmSesi', JSON.stringify(sesi)); } catch (e) { /* abaikan */ }
@@ -385,7 +385,7 @@ function kirimDaftar(ev) {
     var catatan = [];
     function lanjut(n) {
       if (n >= antre.length) {
-        el('hasilUnggah').innerHTML = catatan.join('') + (d.video ? '' : '<div class="pesan catat">Rencana bisnis dan video yang belum dikirim bisa menyusul lewat menu "Lengkapi kiriman".</div>');
+        el('hasilUnggah').innerHTML = catatan.join('') + (d.video ? '' : '<div class="pesan catat">Rencana bisnis dan video yang belum dikirim bisa menyusul lewat menu "Lengkapi asesmen".</div>');
         return;
       }
       el('hasilUnggah').innerHTML = catatan.join('') + '<div class="pesan catat">Mengunggah ' + antre[n][2] + ' (' + (n + 1) + ' dari ' + antre.length + '). Jangan tutup halaman ini.</div>';
@@ -411,7 +411,7 @@ function keLengkapi() {
 }
 function masuk() {
   var kode = el('mKode').value.trim().toUpperCase(), wa = el('mWa').value.trim();
-  if (!kode || !wa) { pesan('pesanMasuk', 'salah', 'Isi kode peserta dan nomor WhatsApp.'); return; }
+  if (!kode || !wa) { pesan('pesanMasuk', 'salah', 'Isi kode kandidat dan nomor WhatsApp.'); return; }
   el('bMasuk').disabled = true;
   pesan('pesanMasuk', 'catat', 'Memeriksa...');
   run('apiMasukPeserta', kode, wa).then(function (s) {
@@ -427,8 +427,8 @@ function tampilStatus(s) {
   var tutup = s.buka === false;
   el('sRingkas').innerHTML = s.kurang.length
     ? '<div class="pesan salah">Belum lengkap. Masih kurang: ' + esc(s.kurang.join(', ')) + '.' + (s.batas ? ' Batas kirim ' + esc(s.batas) + '.' : '') + '</div>'
-    : '<div class="pesan benar">Kiriman Anda sudah lengkap dan akan dinilai. Anda masih boleh mengganti file sampai batas kirim.</div>';
-  if (tutup) el('sRingkas').innerHTML += '<div class="pesan salah">' + esc(s.alasan) + ' Kiriman tidak bisa diubah lagi.</div>';
+    : '<div class="pesan benar">Asesmen Anda sudah lengkap dan akan dinilai tim penilai. Anda masih boleh mengganti file sampai batas kirim.</div>';
+  if (tutup) el('sRingkas').innerHTML += '<div class="pesan salah">' + esc(s.alasan) + ' Berkas tidak bisa diubah lagi.</div>';
   function lencana(ok) { return '<span class="lencana ' + (ok ? 'ok">Sudah diterima' : 'belum">Belum ada') + '</span>'; }
   function file(jenis, judul, ok) {
     return '<div class="baris"><div class="judul"><span>' + judul + '</span>' + lencana(ok) + '</div>' +

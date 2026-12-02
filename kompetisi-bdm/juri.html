@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Penilaian Juri - Kompetisi BDM</title>
+<title>Tim Penilai - Asesmen Kandidat BDM</title>
 <style>
 :root { --navy:#14294B; --gold:#F2B705; --ink:#1B2430; --mute:#5B6675; --line:#DDE3EA; --bg:#F5F7FA; --ok:#1A8A7A; --bad:#B3261E; --blue:#1E6FB8; }
 * { box-sizing: border-box; }
@@ -70,31 +70,31 @@ tr.klik { cursor:pointer; } tr.klik:hover { background:#F2F6FB; }
 </head>
 <body>
 <header><div class="wrap">
-  <h1>Penilaian Juri - Kompetisi BDM Aksesoris HP</h1>
+  <h1>Tim Penilai - Asesmen Kandidat BDM Aksesoris HP</h1>
   <span id="siapa"></span>
 </div></header>
 <div class="wrap">
 
 <div class="card" id="kMasuk" style="max-width:420px;margin:30px auto">
   <h2>Masuk</h2>
-  <label for="pin">PIN juri</label>
+  <label for="pin">PIN penilai</label>
   <input type="password" id="pin" inputmode="numeric" maxlength="12" autocomplete="off" onkeydown="if(event.key==='Enter')masuk()">
   <div id="pesanMasuk"></div>
   <button class="btn utama" id="bMasuk" style="width:100%;margin-top:12px" onclick="masuk()">Masuk</button>
-  <p class="kecil">Halaman ini rahasia. Jangan bagikan PIN dan jangan berunding dengan juri lain sebelum semua nilai masuk.</p>
+  <p class="kecil">Halaman ini rahasia. Jangan bagikan PIN dan jangan berunding dengan penilai lain sebelum semua nilai masuk.</p>
 </div>
 
 <div id="kDalam" class="sembunyi">
   <div class="tab">
-    <button id="tPeserta" class="aktif" onclick="tab('peserta')">Peserta</button>
+    <button id="tPeserta" class="aktif" onclick="tab('peserta')">Kandidat</button>
     <button id="tHasil" class="sembunyi" onclick="tab('hasil')">Hasil dan peringkat</button>
     <button onclick="keluar()" style="margin-left:auto">Keluar</button>
   </div>
 
-  <!-- daftar peserta -->
+  <!-- daftar kandidat -->
   <div id="vPeserta">
     <div class="card">
-      <h2>Daftar peserta</h2>
+      <h2>Daftar kandidat</h2>
       <div id="ringkasPeserta" class="kecil"></div>
       <div class="gulir"><table id="tblPeserta"></table></div>
     </div>
@@ -102,7 +102,7 @@ tr.klik { cursor:pointer; } tr.klik:hover { background:#F2F6FB; }
 
   <!-- detail + nilai -->
   <div id="vDetail" class="sembunyi">
-    <p><a href="#" onclick="kembali();return false">&larr; Kembali ke daftar peserta</a></p>
+    <p><a href="#" onclick="kembali();return false">&larr; Kembali ke daftar kandidat</a></p>
     <div class="dua">
       <div>
         <div class="card" id="dKiriman"></div>
@@ -181,11 +181,11 @@ function muatPeserta() {
   run('apiDaftarPeserta', pin).then(function (d) {
     var lengkap = d.filter(function (p) { return !p.kurang.length; });
     var selesai = lengkap.filter(function (p) { return p.nilai === 'selesai'; }).length;
-    el('ringkasPeserta').textContent = d.length + ' pendaftar, ' + lengkap.length + ' kiriman lengkap' + (saya.menilai ? ', ' + selesai + ' sudah Anda nilai.' : '.') + ' Klik nama untuk membuka.';
-    if (!d.length) { el('tblPeserta').innerHTML = '<tr><td>Belum ada pendaftar.</td></tr>'; return; }
+    el('ringkasPeserta').textContent = d.length + ' pelamar, ' + lengkap.length + ' asesmen lengkap' + (saya.menilai ? ', ' + selesai + ' sudah Anda nilai.' : '.') + ' Klik nama untuk membuka.';
+    if (!d.length) { el('tblPeserta').innerHTML = '<tr><td>Belum ada pelamar.</td></tr>'; return; }
     d.sort(function (a, b) { return (a.kurang.length ? 1 : 0) - (b.kurang.length ? 1 : 0) || (a.waktu < b.waktu ? -1 : 1); });
     var label = { belum: 'Belum dinilai', sebagian: 'Baru sebagian', selesai: 'Selesai' }, kls = { belum: 'belum', sebagian: 'sebagian', selesai: 'ok' };
-    var h = '<tr><th>Kode</th><th>Nama</th><th>Merek yang diceritakan</th><th>Domisili</th><th>Kiriman</th><th>Nilai saya</th></tr>';
+    var h = '<tr><th>Kode</th><th>Nama</th><th>Merek yang diceritakan</th><th>Domisili</th><th>Asesmen</th><th>Nilai saya</th></tr>';
     d.forEach(function (p) {
       h += '<tr class="klik" onclick="bukaPeserta(\'' + esc(p.kode) + '\')"><td>' + esc(p.kode) + '</td><td><b>' + esc(p.nama) + '</b></td><td>' + esc(p.merek) + '</td><td>' + esc(p.domisili) + '</td><td>' +
         (p.kurang.length ? '<span class="lencana belum">Kurang: ' + esc(p.kurang.join(', ')) + '</span>' : '<span class="lencana ok">Lengkap</span>') + '</td><td>' +
@@ -209,11 +209,11 @@ function tampilKiriman() {
   var p = buka.p, L = saya.label, i;
   function t(u, teks) { var a = tautanAman(u); return a ? '<a href="' + esc(a) + '" target="_blank" rel="noopener noreferrer">' + teks + '</a>' : '<span>' + teks + ': belum ada</span>'; }
   var h = '<h2>' + esc(p.nama) + ' <span class="kecil">' + esc(p.kode) + '</span></h2>';
-  if (buka.kurang.length) h += '<div class="pesan salah">Kiriman belum lengkap (kurang: ' + esc(buka.kurang.join(', ')) + '). Belum bisa dinilai.</div>';
+  if (buka.kurang.length) h += '<div class="pesan salah">Asesmen belum lengkap (kurang: ' + esc(buka.kurang.join(', ')) + '). Belum bisa dinilai.</div>';
   h += '<div class="tautan">' + t(p.cv, 'Buka CV') + t(p.porto, 'Buka portofolio (PDF)') + t(p.portoTautan, 'Buka tautan portofolio') + t(p.rencana, 'Buka rencana bisnis') + t(p.video, 'Buka video') + '</div>';
-  h += '<h3>A. Data diri</h3><dl class="kv"><dt>Domisili</dt><dd>' + esc(p.domisili) + '</dd><dt>Pekerjaan sekarang</dt><dd>' + esc(p.pekerjaan) + '</dd><dt>WhatsApp</dt><dd>' + esc(p.wa) + '</dd><dt>Mendaftar</dt><dd>' + esc(p.waktu) + '</dd></dl>';
+  h += '<h3>A. Data diri</h3><dl class="kv"><dt>Domisili</dt><dd>' + esc(p.domisili) + '</dd><dt>Pekerjaan sekarang</dt><dd>' + esc(p.pekerjaan) + '</dd><dt>WhatsApp</dt><dd>' + esc(p.wa) + '</dd><dt>Melamar</dt><dd>' + esc(p.waktu) + '</dd></dl>';
   h += '<h3>B. Merek yang diceritakan</h3><dl class="kv"><dt>Nama merek</dt><dd>' + esc(p.merek) + '</dd><dt>Jenis produk</dt><dd>' + esc(p.jenis) + '</dd><dt>Milik siapa</dt><dd>' + esc(p.milik) +
-    '</dd><dt>Merek mulai dijual</dt><dd>' + esc(p.mulai) + '</dd><dt>Peserta bergabung</dt><dd>' + esc(p.gabung) + '</dd><dt>Umur merek saat bergabung</dt><dd>' + esc(p.umur) +
+    '</dd><dt>Merek mulai dijual</dt><dd>' + esc(p.mulai) + '</dd><dt>Kandidat bergabung</dt><dd>' + esc(p.gabung) + '</dd><dt>Umur merek saat bergabung</dt><dd>' + esc(p.umur) +
     '</dd><dt>Berhenti</dt><dd>' + esc(p.berhenti) + '</dd><dt>Jabatan awal sampai akhir</dt><dd>' + esc(p.jabatan) + '</dd></dl>';
   h += '<h3>C. Angka</h3><table><tr><th></th><th>Saat bergabung</th><th>Saat terbaik / terakhir</th></tr>';
   for (i = 0; i < 5; i++) h += '<tr><td>' + esc(L.angka[i]) + '</td><td>' + esc(p['a' + (i * 2 + 1)]) + '</td><td>' + esc(p['a' + (i * 2 + 2)]) + '</td></tr>';
@@ -256,7 +256,7 @@ function tampilNilai() {
   });
   h += '<h3>Mental dan Emosi</h3><div class="kecil">' + esc(saya.catatanMe) + '</div>' +
     '<select id="me" style="margin-top:6px"' + (bisa ? '' : ' disabled') + ' onchange="nilai.me=this.value;berubah=true"><option value="">Belum dipilih</option><option>LAYAK</option><option>PERLU PERHATIAN</option></select>' +
-    '<h3>Catatan juri</h3><div class="kecil">Hal yang diragukan atau yang menonjol, untuk dibahas saat penentuan juara.</div>' +
+    '<h3>Catatan penilai</h3><div class="kecil">Hal yang diragukan atau yang menonjol, untuk dibahas saat penentuan kandidat terpilih.</div>' +
     '<textarea id="catatan" maxlength="1500" style="margin-top:6px"' + (bisa ? '' : ' disabled') + ' oninput="nilai.catatan=this.value;berubah=true"></textarea>' +
     '<div id="pesanNilai"></div>' +
     '<div class="total"><div><div class="kecil" id="ketAkhir"></div><div class="angkaAkhir" id="akhir"></div></div>' +
@@ -299,28 +299,28 @@ function muatHasil() {
   el('tblHasil').innerHTML = '<tr><td>Memuat...</td></tr>'; el('ringkasHasil').innerHTML = '';
   run('apiHasil', pin).then(function (d) {
     var r = '<div class="pesan ' + (d.final ? 'benar' : 'catat') + '">' + (d.final
-      ? '<b>PERINGKAT FINAL.</b> Semua juri sudah menilai semua kiriman yang lengkap.'
-      : '<b>PERINGKAT SEMENTARA.</b> ' + (d.pesertaLengkap ? d.belumSelesai + ' dari ' + d.pesertaLengkap + ' kiriman lengkap belum selesai dinilai semua juri.' : 'Belum ada kiriman yang lengkap.')) +
-      '</div><div class="kecil">' + d.pesertaTotal + ' pendaftar, ' + d.pesertaLengkap + ' kiriman lengkap. Juri penilai: ' + esc(d.penilai.join(', ') || '-') + '. Nilai akhir = rata-rata juri yang sudah selesai. Klik baris untuk melihat rincian.</div>';
+      ? '<b>PERINGKAT FINAL.</b> Semua penilai sudah menilai semua asesmen yang lengkap.'
+      : '<b>PERINGKAT SEMENTARA.</b> ' + (d.pesertaLengkap ? d.belumSelesai + ' dari ' + d.pesertaLengkap + ' asesmen lengkap belum selesai dinilai semua penilai.' : 'Belum ada asesmen yang lengkap.')) +
+      '</div><div class="kecil">' + d.pesertaTotal + ' pelamar, ' + d.pesertaLengkap + ' asesmen lengkap. Tim penilai: ' + esc(d.penilai.join(', ') || '-') + '. Nilai akhir = rata-rata penilai yang sudah selesai. Klik baris untuk melihat rincian.</div>';
     el('ringkasHasil').innerHTML = r;
-    if (!d.daftar.length) { el('tblHasil').innerHTML = '<tr><td>Belum ada pendaftar.</td></tr>'; return; }
-    var h = '<tr><th>#</th><th>Peserta</th><th>Nilai akhir</th>' + d.bobot.map(function (b) { return '<th>' + esc(b.nama) + '<br>(' + b.bobot + ')</th>'; }).join('') + '<th>Juri selesai</th><th>Mental dan Emosi</th></tr>';
+    if (!d.daftar.length) { el('tblHasil').innerHTML = '<tr><td>Belum ada pelamar.</td></tr>'; return; }
+    var h = '<tr><th>#</th><th>Kandidat</th><th>Nilai akhir</th>' + d.bobot.map(function (b) { return '<th>' + esc(b.nama) + '<br>(' + b.bobot + ')</th>'; }).join('') + '<th>Penilai selesai</th><th>Mental dan Emosi</th></tr>';
     d.daftar.forEach(function (p, i) {
       var me = p.perJuri.filter(function (x) { return x.me; });
       var perlu = me.filter(function (x) { return x.me === 'PERLU PERHATIAN'; }).length;
       h += '<tr class="klik" onclick="el(\'rin' + i + '\').classList.toggle(\'sembunyi\')"><td class="rank">' + (p.peringkat || '-') + '</td><td><b>' + esc(p.nama) + '</b><div class="kecil">' + esc(p.kode) + ' | ' + esc(p.merek) + ' | ' + esc(p.domisili) + '</div></td>';
       if (p.kurang.length) h += '<td colspan="5"><span class="lencana belum">Tidak dinilai, kurang: ' + esc(p.kurang.join(', ')) + '</span></td><td></td></tr>';
       else {
-        h += '<td><span class="rank">' + angka1(p.akhir) + '</span>' + (p.selisih !== null && p.selisih >= 15 ? '<div class="lencana sebagian">Beda antar juri ' + angka1(p.selisih) + '</div>' : '') + '</td>';
+        h += '<td><span class="rank">' + angka1(p.akhir) + '</span>' + (p.selisih !== null && p.selisih >= 15 ? '<div class="lencana sebagian">Beda antar penilai ' + angka1(p.selisih) + '</div>' : '') + '</td>';
         for (var g = 0; g < 4; g++) h += '<td>' + (p.kel ? angka1(p.kel[g]) + '<div class="batang"><i style="width:' + (p.kel[g] / d.bobot[g].bobot * 100) + '%;background:' + WARNA[g] + '"></i></div>' : '-') + '</td>';
-        h += '<td>' + p.juriSelesai + ' dari ' + p.juriTotal + '</td><td>' + (me.length ? (perlu ? '<span class="lencana belum">PERLU PERHATIAN (' + perlu + ' juri)</span>' : '<span class="lencana ok">LAYAK</span>') : '-') + '</td></tr>';
+        h += '<td>' + p.juriSelesai + ' dari ' + p.juriTotal + '</td><td>' + (me.length ? (perlu ? '<span class="lencana belum">PERLU PERHATIAN (' + perlu + ' penilai)</span>' : '<span class="lencana ok">LAYAK</span>') : '-') + '</td></tr>';
       }
       function t(u, teks) { var a = tautanAman(u); return a ? '<a href="' + esc(a) + '" target="_blank" rel="noopener noreferrer">' + teks + '</a>' : ''; }
       h += '<tr class="rinci sembunyi" id="rin' + i + '"><td></td><td colspan="8"><div class="tautan" style="margin-bottom:8px">' + t(p.cv, 'CV') + t(p.porto, 'Portofolio') + t(p.portoTautan, 'Tautan portofolio') + t(p.rencana, 'Rencana bisnis') + t(p.video, 'Video') + '</div>' +
         '<div class="kecil">WhatsApp: ' + esc(p.wa) + '</div>' +
-        (p.perJuri.length ? '<table><tr><th>Juri</th><th>Nilai akhir</th><th>Mental dan Emosi</th><th>Catatan juri</th></tr>' + p.perJuri.map(function (x) {
+        (p.perJuri.length ? '<table><tr><th>Penilai</th><th>Nilai akhir</th><th>Mental dan Emosi</th><th>Catatan penilai</th></tr>' + p.perJuri.map(function (x) {
           return '<tr><td>' + esc(x.juri) + '</td><td>' + (x.akhir === null ? 'belum selesai' : angka1(x.akhir)) + '</td><td>' + esc(x.me || '-') + '</td><td>' + esc(x.catatan || '-') + '</td></tr>';
-        }).join('') + '</table>' : '<div class="kecil">Belum ada juri yang menilai.</div>') + '</td></tr>';
+        }).join('') + '</table>' : '<div class="kecil">Belum ada penilai yang menilai.</div>') + '</td></tr>';
     });
     el('tblHasil').innerHTML = h;
   }).catch(function (e) { el('tblHasil').innerHTML = '<tr><td><div class="pesan salah">' + esc(galat(e)) + '</div></td></tr>'; });
