@@ -92,6 +92,7 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
 .popup b{font-size:14px} .popup p{margin:4px 0;font-size:13px}
 .leaflet-popup-content{margin:11px 13px}
 @media (max-width:560px){ .titik{grid-template-columns:1fr 1fr} .kartu b{font-size:21px} .wadah{padding:10px 12px 40px} }
+.tanpaToko .sToko{display:none !important}
 </style>
 </head>
 <body>
@@ -108,11 +109,11 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
     <div class="saring">
       <div><label for="fWil">Wilayah</label><select id="fWil"></select></div>
       <div><label for="fKab">Kabupaten / Kota</label><select id="fKab"></select></div>
-      <div><label for="fKec">Kecamatan</label><select id="fKec"></select></div>
-      <div><label for="fScl">SC / SCL</label><select id="fScl"></select></div>
-      <div><label for="fAei">AE Infinix</label><select id="fAei"></select></div>
-      <div><label for="fAet">AE itel</label><select id="fAet"></select></div>
-      <div><label for="fQ">Cari nama toko</label><input id="fQ" name="cari-nama-toko" type="search" placeholder="ketik nama toko" autocomplete="off" data-lpignore="true"></div>
+      <div class="sToko"><label for="fKec">Kecamatan</label><select id="fKec"></select></div>
+      <div><label for="fScl">SCL</label><select id="fScl"></select></div>
+      <div class="sToko"><label for="fAei">AE Infinix</label><select id="fAei"></select></div>
+      <div class="sToko"><label for="fAet">AE itel</label><select id="fAet"></select></div>
+      <div><label for="fQ">Cari kabupaten</label><input id="fQ" name="cari-kabupaten" type="search" placeholder="ketik nama kabupaten" autocomplete="off" data-lpignore="true"></div>
     </div>
     <div class="baris-bawah">
       <span id="chipWarna"></span>
@@ -126,21 +127,21 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
   <div class="strip" id="ringkasArea" hidden></div>
 
   <nav class="tab" id="tab">
-    <button data-t="peta" class="aktif" type="button">Peta</button>
-    <button data-t="area" type="button">Area</button>
-    <button data-t="sales" type="button">Sales</button>
-    <button data-t="daftar" type="button">Daftar toko</button>
+    <button data-t="area" class="aktif" type="button">Per kabupaten</button>
+    <button data-t="peta" type="button">Peta</button>
+    <button data-t="sales" class="sToko" type="button">Sales</button>
+    <button data-t="daftar" class="sToko" type="button">Daftar toko</button>
     <button data-t="riwayat" type="button">Riwayat</button>
     <button data-t="isi" type="button">Isi data</button>
   </nav>
 
-  <section class="tampil aktif" id="v-peta">
+  <section class="tampil" id="v-peta">
     <div id="peta"></div>
     <div class="legenda">
       <span><i style="background:var(--hijau)"></i>Hijau: bisa dijangkau</span>
       <span><i style="background:var(--kuning)"></i>Kuning: butuh waktu</span>
       <span><i style="background:var(--merah)"></i>Merah: sulit dijangkau</span>
-      <span><i style="background:#5d6b7a"></i>Bulat = satu toko</span>
+      <span class="sToko"><i style="background:#5d6b7a"></i>Bulat = satu toko</span>
       <span><b class="kk">11|16</b>Kotak = satu kabupaten: jumlah toko per warna (merah = tidak bisa dijangkau atau butuh perjadin, kuning = butuh waktu, hijau = bisa dijangkau)</span>
       <span><b class="kk" style="box-shadow:0 0 0 2px #1565c0">AE</b>Bingkai biru = sulit untuk SCL, tetapi AE lebih mudah menjangkau</span>
       <span><b class="hb">S</b>Homebase SCL</span>
@@ -149,7 +150,7 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
     </div>
   </section>
 
-  <section class="tampil" id="v-area">
+  <section class="tampil aktif" id="v-area">
     <div id="areaKabKotak" hidden>
       <div class="kepala">
         <h2>Toko hijau, kuning, merah per kabupaten</h2>
@@ -160,6 +161,7 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
       <div class="gulir" id="tblAreaKab"></div>
     </div>
 
+    <div class="sToko">
     <div class="kepala" style="margin-top:22px">
       <h2>Rincian dari daftar nama toko</h2>
       <select id="areaLevel" aria-label="Tingkat area">
@@ -171,6 +173,7 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
     </div>
     <p class="catatan">Hanya untuk wilayah yang sudah punya nama toko. "Belum terjangkau" = area yang tidak punya satu pun toko hijau. Klik baris untuk melihat tokonya di peta.</p>
     <div class="gulir" id="tblArea"></div>
+    </div>
   </section>
 
   <section class="tampil" id="v-sales">
@@ -264,6 +267,8 @@ const rapi = s => String(s === null || s === undefined ? '' : s).replace(/\s+/g,
 const angka = n => Number(n).toLocaleString('id-ID');
 const persen = (a, b) => b ? Math.round(a * 100 / b) : 0;
 
+// Tampilan hanya memakai isian TS per kabupaten (permintaan user 7 Des 2026). Daftar toko lama tetap tersimpan, tetapi tidak ditampilkan.
+const TAMPIL_TOKO = false;
 let DATA = [];
 let AREA = [];   // data ringkas per kabupaten
 let HOMEBASE = []; // homebase SCL dan AE
@@ -274,7 +279,8 @@ let WAKTU = '';
 let RIWAYAT = null;
 const F = { wil: '', kab: '', kec: '', scl: '', aei: '', aet: '', q: '', warna: { HIJAU: true, KUNING: true, MERAH: true } };
 const AKUN = { nama: '', kode: '' };
-let tabAktif = 'peta';
+let tabAktif = TAMPIL_TOKO ? 'peta' : 'area';
+if (!TAMPIL_TOKO) document.documentElement.classList.add('tanpaToko');
 let peta = null, lapis = null;
 
 /* Ambil koordinat dari link Google Maps atau teks "lat,lng". Sama dengan koordinat_ di Code.gs. */
@@ -353,7 +359,7 @@ function lolos(t, tanpa) {
   if (F.q && t.cari.indexOf(F.q) < 0) return false;
   return true;
 }
-const terpilih = () => DATA.filter(t => lolos(t));
+const terpilih = () => TAMPIL_TOKO ? DATA.filter(t => lolos(t)) : [];
 
 function siapkanArea(a) {
   const k = koordinat(a.titik) || koordinat(TITIK_KAB[a.wil + '|' + a.kab] || '');
@@ -387,7 +393,8 @@ function bagianArea(a) {
   return b;
 }
 function lolosArea(a) {
-  if (F.kec || F.scl || F.aei || F.aet) return false; // data kabupaten tidak punya kecamatan dan nama sales
+  if (TAMPIL_TOKO && (F.kec || F.scl || F.aei || F.aet)) return false; // data kabupaten tidak punya kecamatan dan nama sales
+  if (!TAMPIL_TOKO && F.scl && a.scl !== F.scl) return false;
   if (F.wil && a.wil !== F.wil) return false;
   if (F.kab && a.kab !== F.kab) return false;
   if (F.bantu && !a.bantu) return false;
@@ -404,12 +411,14 @@ function isiSelect(id, nilai, daftar, semua) {
   return unik.indexOf(nilai) >= 0 ? nilai : '';
 }
 function isiPilihan() {
-  F.wil = isiSelect('fWil', F.wil, DATA.map(t => t.wil).concat(AREA.map(a => a.wil)), 'Semua wilayah');
-  const dw = DATA.filter(t => !F.wil || t.wil === F.wil);
-  F.kab = isiSelect('fKab', F.kab, dw.map(t => t.kab).concat(AREA.filter(a => !F.wil || a.wil === F.wil).map(a => a.kab)), 'Semua kabupaten');
+  const T = TAMPIL_TOKO ? DATA : [];
+  F.wil = isiSelect('fWil', F.wil, T.map(t => t.wil).concat(AREA.map(a => a.wil)), 'Semua wilayah');
+  const dw = T.filter(t => !F.wil || t.wil === F.wil);
+  const aw = AREA.filter(a => !F.wil || a.wil === F.wil);
+  F.kab = isiSelect('fKab', F.kab, dw.map(t => t.kab).concat(aw.map(a => a.kab)), 'Semua kabupaten');
   const dk = dw.filter(t => !F.kab || t.kab === F.kab);
   F.kec = isiSelect('fKec', F.kec, dk.map(t => t.kec), 'Semua kecamatan');
-  F.scl = isiSelect('fScl', F.scl, dw.map(t => t.scl), 'Semua SC/SCL');
+  F.scl = isiSelect('fScl', F.scl, TAMPIL_TOKO ? dw.map(t => t.scl) : aw.map(a => a.scl), TAMPIL_TOKO ? 'Semua SC/SCL' : 'Semua SCL');
   F.aei = isiSelect('fAei', F.aei, dw.map(t => t.aei), 'Semua AE Infinix');
   F.aet = isiSelect('fAet', F.aet, dw.map(t => t.aet), 'Semua AE itel');
 }
@@ -445,7 +454,7 @@ function bar(h) {
    kabupaten yang baru punya jumlah (belum ada nama toko) dihitung dari isian per kabupaten. Tidak ada yang terhitung dua kali. */
 function gabung() {
   const ar = areaTerpilih();
-  const kabToko = new Set(DATA.map(t => t.wil + '|' + t.kab));
+  const kabToko = new Set(TAMPIL_TOKO ? DATA.map(t => t.wil + '|' + t.kab) : []);
   const kunciAr = new Set(ar.map(a => a.wil + '|' + a.kab));
   let d = terpilih();
   if (F.bantu) d = d.filter(t => kunciAr.has(t.wil + '|' + t.kab));
@@ -470,7 +479,8 @@ function gambar() {
   const adaAe = AREA.some(a => a.warnaAe);
   $('ringkasArea').hidden = !g.n && !F.bantu;
   $('ringkasArea').innerHTML =
-    (g.nLuar && g.bernama ? '<span style="color:var(--abu)">' + angka(g.bernama) + ' toko sudah ada nama tokonya, ' + angka(g.nLuar) + ' toko baru ada jumlahnya per kabupaten. Nama tokonya ada di tab <b>Daftar toko</b>.</span>'
+    (!TAMPIL_TOKO ? '<span style="color:var(--abu)">Dari isian TS per kabupaten. Rincian tiap kabupaten ada di tab <b>Per kabupaten</b>.</span>'
+      : g.nLuar && g.bernama ? '<span style="color:var(--abu)">' + angka(g.bernama) + ' toko sudah ada nama tokonya, ' + angka(g.nLuar) + ' toko baru ada jumlahnya per kabupaten. Nama tokonya ada di tab <b>Daftar toko</b>.</span>'
       : g.nLuar ? '<span style="color:var(--abu)">Toko di sini baru ada jumlahnya per kabupaten, belum ada nama tokonya. Rinciannya ada di tab <b>Area</b>.</span>'
       : '<span style="color:var(--abu)">Nama tokonya ada di tab <b>Daftar toko</b>.</span>') +
     (adaAe || F.bantu ? '<br><b>' + angka(g.nBantu) + ' kabupaten bisa dibantu AE</b> (sulit untuk SCL, AE lebih mudah menjangkau) ' +
@@ -567,9 +577,9 @@ function gambarPeta(d) {
     if (ar.length) batas.push([h.lat, h.lng]);
   });
   if (batas.length) peta.fitBounds(batas, { padding: [28, 28], maxZoom: 14 });
-  $('ketPeta').textContent = angka(nToko) + ' toko tampil di peta (' + angka(nTitik) + ' titik). ' +
-    angka(d.length - nToko) + ' toko belum punya titik maps.' +
-    (ar.length ? ' ' + angka(nKab) + ' kabupaten ringkas tampil sebagai kotak' + (ar.length - nKab ? ', ' + angka(ar.length - nKab) + ' belum punya titik' : '') + '.' : '') +
+  $('ketPeta').textContent = (TAMPIL_TOKO ? angka(nToko) + ' toko tampil di peta (' + angka(nTitik) + ' titik). ' +
+    angka(d.length - nToko) + ' toko belum punya titik maps.' : '') +
+    (ar.length ? ' ' + angka(nKab) + ' kabupaten tampil sebagai kotak' + (ar.length - nKab ? ', ' + angka(ar.length - nKab) + ' belum punya titik' : '') + '.' : '') +
     (nHb ? ' ' + angka(nHb) + ' homebase tampil.' : '');
 }
 
@@ -665,7 +675,7 @@ function gambarAreaKab() {
     { k: 'jH', j: 'Hijau', num: true }, { k: 'jK', j: 'Kuning', num: true }, { k: 'jM', j: 'Merah', num: true },
     { k: 'bar', j: 'Susunan', urut: false, f: a => bar(a.jml) },
     { k: 'ket', j: 'Keterangan' }
-  ], ar, { k: 'nTak', naik: false }, a => { F.wil = a.wil; F.kab = a.kab; isiPilihan(); bukaTab('peta'); });
+  ], ar, { k: 'jM', naik: false }, a => { F.wil = a.wil; F.kab = a.kab; isiPilihan(); bukaTab('peta'); });
 }
 $('btnUnduhArea').onclick = () => {
   const ar = areaTerpilih();
