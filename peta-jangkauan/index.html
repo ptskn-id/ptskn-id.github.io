@@ -129,7 +129,7 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
     <button data-t="peta" class="aktif" type="button">Peta</button>
     <button data-t="area" type="button">Area</button>
     <button data-t="sales" type="button">Sales</button>
-    <button data-t="lengkap" type="button">Belum lengkap</button>
+    <button data-t="daftar" type="button">Daftar toko</button>
     <button data-t="riwayat" type="button">Riwayat</button>
     <button data-t="isi" type="button">Isi data</button>
   </nav>
@@ -138,7 +138,7 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
     <div id="peta"></div>
     <div class="legenda">
       <span><i style="background:var(--hijau)"></i>Hijau: bisa dijangkau</span>
-      <span><i style="background:var(--kuning)"></i>Kuning: sedang</span>
+      <span><i style="background:var(--kuning)"></i>Kuning: butuh waktu</span>
       <span><i style="background:var(--merah)"></i>Merah: sulit dijangkau</span>
       <span><i style="background:#5d6b7a"></i>Bulat = satu toko</span>
       <span><b class="kk">11|16</b>Kotak = satu kabupaten: jumlah toko per warna (merah = tidak bisa dijangkau atau butuh perjadin, kuning = butuh waktu, hijau = bisa dijangkau)</span>
@@ -150,8 +150,18 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
   </section>
 
   <section class="tampil" id="v-area">
-    <div class="kepala">
-      <h2>Jangkauan per area</h2>
+    <div id="areaKabKotak" hidden>
+      <div class="kepala">
+        <h2>Toko hijau, kuning, merah per kabupaten</h2>
+        <button class="tombol" id="btnUnduhArea" type="button">Unduh Excel kabupaten</button>
+      </div>
+      <p class="catatan">Dari isian TS per kabupaten. Merah = toko yang tidak bisa dijangkau atau kabupaten butuh perjadin, kuning = butuh waktu, hijau = bisa dijangkau. Klik baris untuk melihatnya di peta.</p>
+      <div class="gulir" id="tblAreaProv" style="margin-bottom:12px"></div>
+      <div class="gulir" id="tblAreaKab"></div>
+    </div>
+
+    <div class="kepala" style="margin-top:22px">
+      <h2>Rincian dari daftar nama toko</h2>
       <select id="areaLevel" aria-label="Tingkat area">
         <option value="wil">Per wilayah</option>
         <option value="kab" selected>Per kabupaten / kota</option>
@@ -159,18 +169,8 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
       </select>
       <label style="font-size:13.5px"><input type="checkbox" id="areaBelum"> Hanya yang belum terjangkau</label>
     </div>
-    <p class="catatan">"Belum terjangkau" = area yang tidak punya satu pun toko hijau. Klik baris untuk melihat tokonya di peta.</p>
+    <p class="catatan">Hanya untuk wilayah yang sudah punya nama toko. "Belum terjangkau" = area yang tidak punya satu pun toko hijau. Klik baris untuk melihat tokonya di peta.</p>
     <div class="gulir" id="tblArea"></div>
-
-    <div id="areaKabKotak" hidden>
-      <div class="kepala" style="margin-top:22px">
-        <h2>Data ringkas per kabupaten</h2>
-        <button class="tombol" id="btnUnduhArea" type="button">Unduh Excel kabupaten</button>
-      </div>
-      <p class="catatan">Untuk wilayah yang belum punya rincian per toko. Angkanya diisi per kabupaten: jumlah toko, dan berapa di antaranya yang tidak terjangkau. Klik baris untuk melihatnya di peta.</p>
-      <div class="gulir" id="tblAreaProv" style="margin-bottom:12px"></div>
-      <div class="gulir" id="tblAreaKab"></div>
-    </div>
   </section>
 
   <section class="tampil" id="v-sales">
@@ -186,17 +186,18 @@ tr.klik{cursor:pointer} tr.klik:hover td{background:#f5f8fc}
     <div class="gulir" id="tblSales"></div>
   </section>
 
-  <section class="tampil" id="v-lengkap">
+  <section class="tampil" id="v-daftar">
     <div class="kepala">
-      <h2>Data yang belum lengkap</h2>
-      <select id="lengkapJenis" aria-label="Jenis kekurangan">
-        <option value="titik">Belum ada titik maps</option>
-        <option value="jarak">Belum ada keterangan jarak</option>
-        <option value="rusak">Link maps tanpa titik</option>
-      </select>
+      <h2>Daftar toko menurut warna</h2>
     </div>
-    <div id="lengkapRingkas" class="catatan"></div>
-    <div class="gulir" id="tblLengkap"></div>
+    <p class="catatan">Pakai tombol Hijau / Kuning / Merah di atas untuk memilih warna yang ingin dilihat. Klik judul kolom untuk mengurutkan, klik baris untuk melihat tokonya di peta.</p>
+    <div id="daftarRingkas" class="catatan"></div>
+    <div class="gulir" id="tblDaftar"></div>
+    <div id="daftarLuar" hidden>
+      <div class="kepala" style="margin-top:22px"><h2>Toko yang baru ada jumlahnya (belum ada nama toko)</h2></div>
+      <p class="catatan" id="daftarLuarKet"></p>
+      <div class="gulir" id="tblDaftarLuar"></div>
+    </div>
   </section>
 
   <section class="tampil" id="v-riwayat">
@@ -332,7 +333,7 @@ async function muat() {
     HOMEBASE = (r.homebase || []).map(h => { const k = koordinat(h.titik); h.lat = k ? parseFloat(k[0]) : null; h.lng = k ? parseFloat(k[1]) : null; return h; });
     WAKTU = r.waktu || '';
     RIWAYAT = null;
-    $('ket').textContent = angka(DATA.length) + ' toko' + (AREA.length ? ' + ' + angka(AREA.length) + ' kabupaten ringkas' : '') + ' · dimuat ' + WAKTU + ' WIB';
+    $('ket').textContent = 'Dimuat ' + WAKTU + ' WIB';
     isiPilihan();
     gambar();
   } catch (e) {
@@ -440,45 +441,46 @@ function bar(h) {
   return '<div class="bar" role="img" aria-label="hijau ' + h.HIJAU + ', kuning ' + h.KUNING + ', merah ' + h.MERAH + '">' +
     URUT_WARNA.map(w => h[w] ? '<i style="width:' + (h[w] * 100 / n) + '%;background:' + WARNA[w].c + '"></i>' : '').join('') + '</div>';
 }
+/* Satu hitungan untuk semua toko: toko yang punya nama dihitung dari daftar toko,
+   kabupaten yang baru punya jumlah (belum ada nama toko) dihitung dari isian per kabupaten. Tidak ada yang terhitung dua kali. */
+function gabung() {
+  const ar = areaTerpilih();
+  const kabToko = new Set(DATA.map(t => t.wil + '|' + t.kab));
+  const kunciAr = new Set(ar.map(a => a.wil + '|' + a.kab));
+  let d = terpilih();
+  if (F.bantu) d = d.filter(t => kunciAr.has(t.wil + '|' + t.kab));
+  const luar = ar.filter(a => !kabToko.has(a.wil + '|' + a.kab));
+  const h = hitung(d);
+  const g = { d: d, ar: ar, luar: luar, bernama: d.length, HIJAU: h.HIJAU, KUNING: h.KUNING, MERAH: h.MERAH, nLuar: 0, nBantu: ar.filter(a => a.bantu).length };
+  luar.forEach(a => URUT_WARNA.forEach(w => { if (F.warna[w]) { g[w] += a.jml[w]; g.nLuar += a.jml[w]; } }));
+  g.n = g.HIJAU + g.KUNING + g.MERAH;
+  const kab = new Set(d.map(t => t.wil + '|' + t.kab)); luar.forEach(a => kab.add(a.wil + '|' + a.kab));
+  g.nKab = kab.size;
+  return g;
+}
 function gambar() {
   gambarChip();
-  const d = terpilih();
-  const h = hitung(d);
+  const g = gabung();
+  const d = g.d;
   $('ringkas').innerHTML =
-    '<div class="kartu"><b>' + angka(h.n) + '</b><span>toko terpilih</span></div>' +
-    '<div class="kartu h"><b>' + angka(h.HIJAU) + '</b><small style="color:var(--hijau-t)">' + persen(h.HIJAU, h.n) + '% hijau</small><br><span>bisa dijangkau</span></div>' +
-    '<div class="kartu k"><b>' + angka(h.KUNING) + '</b><small style="color:var(--kuning-t)">' + persen(h.KUNING, h.n) + '% kuning</small><br><span>sedang</span></div>' +
-    '<div class="kartu m"><b>' + angka(h.MERAH) + '</b><small style="color:var(--merah-t)">' + persen(h.MERAH, h.n) + '% merah</small><br><span>sulit dijangkau</span></div>' +
-    '<div class="kartu"><b>' + angka(h.tanpaTitik) + '</b><span>belum ada titik maps</span></div>' +
-    '<div class="kartu"><b>' + angka(h.tanpaJarak) + '</b><span>belum ada jarak</span></div>';
-  const ar = areaTerpilih();
-  $('ringkasArea').hidden = !ar.length && !F.bantu;
-  if (ar.length || F.bantu) {
-    const c = { HIJAU: 0, KUNING: 0, MERAH: 0 }; let nt = 0, nx = 0, nb = 0;
-    // kabupaten yang tokonya sudah ada di daftar toko (rincian per toko) tidak dijumlahkan lagi di sini, supaya tidak terhitung dua kali
-    const kabToko = new Set(DATA.map(t => t.wil + '|' + t.kab));
-    let nLuar = 0;
-    ar.forEach(a => {
-      if (a.bantu) nb++;
-      if (kabToko.has(a.wil + '|' + a.kab)) return;
-      nLuar++; URUT_WARNA.forEach(w => { c[w] += a.jml[w]; }); nt += a.nToko; nx += a.nTak;
-    });
-    const nDalam = ar.length - nLuar;
-    const adaAe = AREA.some(a => a.warnaAe);
-    $('ringkasArea').innerHTML = (nLuar
-      ? '<b>Data ringkas per kabupaten:</b> ' + angka(nLuar) + ' kabupaten · ' + angka(nt) + ' toko: ' +
-        URUT_WARNA.map(w => '<span class="cap ' + w + '">' + angka(c[w]) + ' toko ' + w.toLowerCase() + '</span>').join(' ') +
-        ' <span style="color:var(--abu)">— belum termasuk di kartu toko di atas.' + (nDalam ? ' ' + angka(nDalam) + ' kabupaten lain sudah terhitung di kartu toko di atas.' : '') + '</span>'
-      : '<b>Data per kabupaten:</b> ' + angka(nDalam) + ' kabupaten <span style="color:var(--abu)">— tokonya sudah terhitung di kartu toko di atas.</span>') +
-      (adaAe || F.bantu ? '<br><b>' + angka(nb) + ' kabupaten bisa dibantu AE</b> (sulit untuk SCL, AE lebih mudah menjangkau) ' +
-        '<button type="button" class="chip' + (F.bantu ? '' : ' mati') + '" id="chipBantu" aria-pressed="' + !!F.bantu + '">Tampilkan hanya yang bisa dibantu AE</button>' : '');
-    const cb = $('chipBantu');
-    if (cb) cb.onclick = () => { F.bantu = !F.bantu; gambar(); };
-  }
+    '<div class="kartu"><b>' + angka(g.n) + '</b><span>toko di ' + angka(g.nKab) + ' kabupaten</span></div>' +
+    '<div class="kartu h"><b>' + angka(g.HIJAU) + '</b><small style="color:var(--hijau-t)">' + persen(g.HIJAU, g.n) + '% hijau</small><br><span>bisa dijangkau</span></div>' +
+    '<div class="kartu k"><b>' + angka(g.KUNING) + '</b><small style="color:var(--kuning-t)">' + persen(g.KUNING, g.n) + '% kuning</small><br><span>butuh waktu</span></div>' +
+    '<div class="kartu m"><b>' + angka(g.MERAH) + '</b><small style="color:var(--merah-t)">' + persen(g.MERAH, g.n) + '% merah</small><br><span>sulit dijangkau</span></div>';
+  const adaAe = AREA.some(a => a.warnaAe);
+  $('ringkasArea').hidden = !g.n && !F.bantu;
+  $('ringkasArea').innerHTML =
+    (g.nLuar && g.bernama ? '<span style="color:var(--abu)">' + angka(g.bernama) + ' toko sudah ada nama tokonya, ' + angka(g.nLuar) + ' toko baru ada jumlahnya per kabupaten. Nama tokonya ada di tab <b>Daftar toko</b>.</span>'
+      : g.nLuar ? '<span style="color:var(--abu)">Toko di sini baru ada jumlahnya per kabupaten, belum ada nama tokonya. Rinciannya ada di tab <b>Area</b>.</span>'
+      : '<span style="color:var(--abu)">Nama tokonya ada di tab <b>Daftar toko</b>.</span>') +
+    (adaAe || F.bantu ? '<br><b>' + angka(g.nBantu) + ' kabupaten bisa dibantu AE</b> (sulit untuk SCL, AE lebih mudah menjangkau) ' +
+      '<button type="button" class="chip' + (F.bantu ? '' : ' mati') + '" id="chipBantu" aria-pressed="' + !!F.bantu + '">Tampilkan hanya yang bisa dibantu AE</button>' : '');
+  const cb = $('chipBantu');
+  if (cb) cb.onclick = () => { F.bantu = !F.bantu; gambar(); };
   if (tabAktif === 'peta') gambarPeta(d);
   if (tabAktif === 'area') gambarArea(d);
   if (tabAktif === 'sales') gambarSales(d);
-  if (tabAktif === 'lengkap') gambarLengkap(d);
+  if (tabAktif === 'daftar') gambarDaftar(g);
   if (tabAktif === 'riwayat') gambarRiwayat();
   if (tabAktif === 'isi') gambarCari();
 }
@@ -689,31 +691,33 @@ function gambarSales(d) {
     { k: 'HIJAU', j: 'Hijau', num: true }, { k: 'KUNING', j: 'Kuning', num: true }, { k: 'MERAH', j: 'Merah', num: true },
     { k: 'pm', j: '% merah', num: true, f: x => x.pm + '%' },
     { k: 'bar', j: 'Susunan', urut: false, f: bar },
-    { k: 'nkab', j: 'Kabupaten', num: true },
-    { k: 'tanpaTitik', j: 'Belum ada titik', num: true }
+    { k: 'nkab', j: 'Kabupaten', num: true }
   ], g, { k: 'MERAH', naik: false }, x => { F[j] = x.nama; isiPilihan(); bukaTab('peta'); });
   if (tanpa) $('tblSales').insertAdjacentHTML('beforeend', '<p class="catatan" style="padding:6px 12px">' + angka(tanpa) + ' toko tidak punya nama di kolom ini.</p>');
 }
 $('salesJenis').onchange = () => { delete urutan.tblSales; gambar(); };
 
-/* ================================================================ belum lengkap */
-function gambarLengkap(d) {
-  const j = $('lengkapJenis').value;
-  const kurang = d.filter(t => j === 'titik' ? !t.pts.length : j === 'jarak' ? !t.jarak : t.rusak.length > 0);
-  const perWil = kelompok(kurang, t => t.wil).sort((a, b) => b.n - a.n);
-  const perScl = kelompok(kurang, t => t.scl || '(tanpa SC/SCL)').sort((a, b) => b.n - a.n);
-  $('lengkapRingkas').innerHTML = '<b>' + angka(kurang.length) + ' dari ' + angka(d.length) + ' toko.</b> ' +
-    (kurang.length ? 'Per wilayah: ' + perWil.map(x => esc(x.contoh.wil) + ' ' + x.n).join(' · ') +
-      '<br>Per SC/SCL: ' + perScl.map(x => esc(x.contoh.scl || '(tanpa SC/SCL)') + ' ' + x.n).join(' · ') : '');
-  tabel('tblLengkap', [
+/* ================================================================ daftar toko */
+function gambarDaftar(g) {
+  const d = g.d;
+  const h = hitung(d);
+  $('daftarRingkas').innerHTML = '<b>' + angka(d.length) + ' toko yang ada namanya:</b> ' +
+    URUT_WARNA.map(w => '<span class="cap ' + w + '">' + angka(h[w]) + ' ' + w.toLowerCase() + '</span>').join(' ');
+  tabel('tblDaftar', [
+    { k: 'warna', j: 'Warna', v: t => URUTAN_SULIT[t.warna], num: true, f: t => '<span class="cap ' + esc(t.warna) + '">' + esc(t.warna) + '</span>' },
     { k: 'cust', j: 'Toko' }, { k: 'wil', j: 'Wilayah' }, { k: 'kab', j: 'Kabupaten' }, { k: 'kec', j: 'Kecamatan' },
-    { k: 'scl', j: 'SC / SCL' },
-    { k: 'warna', j: 'Warna', f: t => '<span class="cap ' + esc(t.warna) + '">' + esc(t.warna) + '</span>' },
-    { k: 'jarak', j: 'Jarak' },
-    { k: 'aksi', j: '', urut: false, f: t => '<button type="button" class="tombol kecil" data-ubah="' + esc(t.id) + '">Lengkapi</button>' }
-  ], kurang, { k: 'wil', naik: true });
+    { k: 'scl', j: 'SC / SCL' }, { k: 'aei', j: 'AE Infinix' }, { k: 'aet', j: 'AE itel' }
+  ], d, { k: 'warna', naik: false }, t => { F.wil = t.wil; F.kab = t.kab; F.q = rapi(t.cust).toUpperCase(); $('fQ').value = t.cust; isiPilihan(); bukaTab('peta'); });
+  $('daftarLuar').hidden = !g.luar.length;
+  if (!g.luar.length) return;
+  $('daftarLuarKet').textContent = angka(g.nLuar) + ' toko di ' + angka(g.luar.length) + ' kabupaten ini belum bisa ditampilkan satu per satu, karena TS baru mengisi jumlahnya per kabupaten (belum ada nama toko).';
+  g.luar.forEach(a => { a.jH = a.jml.HIJAU; a.jK = a.jml.KUNING; a.jM = a.jml.MERAH; });
+  tabel('tblDaftarLuar', [
+    { k: 'wil', j: 'Provinsi / wilayah' }, { k: 'kab', j: 'Kabupaten / Kota' }, { k: 'scl', j: 'SCL' }, { k: 'status', j: 'Status SCL' },
+    { k: 'nToko', j: 'Toko', num: true }, { k: 'jH', j: 'Hijau', num: true }, { k: 'jK', j: 'Kuning', num: true }, { k: 'jM', j: 'Merah', num: true },
+    { k: 'bar', j: 'Susunan', urut: false, f: a => bar(a.jml) }
+  ], g.luar, { k: 'jM', naik: false }, a => { F.wil = a.wil; F.kab = a.kab; isiPilihan(); bukaTab('peta'); });
 }
-$('lengkapJenis').onchange = gambar;
 
 /* ================================================================ riwayat */
 async function gambarRiwayat() {
