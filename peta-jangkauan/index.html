@@ -455,11 +455,21 @@ function gambar() {
   $('ringkasArea').hidden = !ar.length && !F.bantu;
   if (ar.length || F.bantu) {
     const c = { HIJAU: 0, KUNING: 0, MERAH: 0 }; let nt = 0, nx = 0, nb = 0;
-    ar.forEach(a => { URUT_WARNA.forEach(w => { c[w] += a.jml[w]; }); nt += a.nToko; nx += a.nTak; if (a.bantu) nb++; });
+    // kabupaten yang tokonya sudah ada di daftar toko (rincian per toko) tidak dijumlahkan lagi di sini, supaya tidak terhitung dua kali
+    const kabToko = new Set(DATA.map(t => t.wil + '|' + t.kab));
+    let nLuar = 0;
+    ar.forEach(a => {
+      if (a.bantu) nb++;
+      if (kabToko.has(a.wil + '|' + a.kab)) return;
+      nLuar++; URUT_WARNA.forEach(w => { c[w] += a.jml[w]; }); nt += a.nToko; nx += a.nTak;
+    });
+    const nDalam = ar.length - nLuar;
     const adaAe = AREA.some(a => a.warnaAe);
-    $('ringkasArea').innerHTML = '<b>Data ringkas per kabupaten:</b> ' + angka(ar.length) + ' kabupaten · ' + angka(nt) + ' toko: ' +
-      URUT_WARNA.map(w => '<span class="cap ' + w + '">' + angka(c[w]) + ' toko ' + w.toLowerCase() + '</span>').join(' ') +
-      ' <span style="color:var(--abu)">— belum termasuk di kartu toko di atas.</span>' +
+    $('ringkasArea').innerHTML = (nLuar
+      ? '<b>Data ringkas per kabupaten:</b> ' + angka(nLuar) + ' kabupaten · ' + angka(nt) + ' toko: ' +
+        URUT_WARNA.map(w => '<span class="cap ' + w + '">' + angka(c[w]) + ' toko ' + w.toLowerCase() + '</span>').join(' ') +
+        ' <span style="color:var(--abu)">— belum termasuk di kartu toko di atas.' + (nDalam ? ' ' + angka(nDalam) + ' kabupaten lain sudah terhitung di kartu toko di atas.' : '') + '</span>'
+      : '<b>Data per kabupaten:</b> ' + angka(nDalam) + ' kabupaten <span style="color:var(--abu)">— tokonya sudah terhitung di kartu toko di atas.</span>') +
       (adaAe || F.bantu ? '<br><b>' + angka(nb) + ' kabupaten bisa dibantu AE</b> (sulit untuk SCL, AE lebih mudah menjangkau) ' +
         '<button type="button" class="chip' + (F.bantu ? '' : ' mati') + '" id="chipBantu" aria-pressed="' + !!F.bantu + '">Tampilkan hanya yang bisa dibantu AE</button>' : '');
     const cb = $('chipBantu');
