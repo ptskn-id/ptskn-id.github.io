@@ -104,7 +104,7 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
       <div class="item"><b>1. Form lamaran</b><span>Data diri dan cerita satu merek yang pernah Anda bangun, lengkap dengan angka.</span></div>
       <div class="item"><b>2. CV dan portofolio</b><span>Riwayat kerja dan bukti merek yang Anda ceritakan. PDF atau tautan.</span></div>
       <div class="item"><b>3. Rencana bisnis</b><span>Rencana membangun merek casing dan anti gores dari nol sampai 12 bulan. PDF, paling banyak 10 halaman atau 15 slide.</span></div>
-      <div class="item"><b>4. Video</b><span>Anda sendiri menceritakan pengalaman dan strategi. Paling lama 5 menit, satu kali rekam.</span></div>
+      <div class="item"><b>4. Video</b><span>Anda sendiri menceritakan pengalaman dan strategi. Paling lama 5 menit, satu kali rekam. Diunggah di halaman ini.</span></div>
     </div>
     <p class="ket" style="margin:10px 0 0">Form, CV, dan portofolio diisi saat melamar. Rencana bisnis dan video boleh menyusul lewat menu "Lengkapi asesmen" sebelum batas kirim.</p>
   </div>
@@ -164,7 +164,7 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
       <li>Satu kali rekam, tanpa potongan dan tanpa editan.</li>
       <li>Wajah terlihat, bicara sendiri, tidak membaca teks.</li>
       <li>Cukup direkam dengan HP. Boleh sambil menunjukkan contoh produk.</li>
-      <li>Dikirim sebagai tautan (misalnya Google Drive) yang bisa dibuka siapa saja yang punya tautannya.</li>
+      <li>Diunggah langsung di halaman ini, paling besar 500 MB. Rekam dengan resolusi 720p supaya berkasnya tidak terlalu besar.</li>
       <li>Bagian setelah menit ke-5 tidak dinilai.</li>
     </ul>
   </details>
@@ -223,7 +223,7 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
         <input type="url" id="portoTautan" maxlength="500" placeholder="https://  (tautan portofolio, bila ada)" style="margin-top:6px">
         <p class="ket">Rencana bisnis dan video boleh dikirim sekarang atau menyusul sebelum batas kirim.</p>
         <label for="fRencana">Rencana bisnis <small>PDF paling besar 10 MB, boleh menyusul</small></label><input type="file" id="fRencana" accept="application/pdf,.pdf">
-        <label for="video">Tautan video <small>boleh menyusul</small></label><input type="url" id="video" maxlength="500" placeholder="https://">
+        <label for="fVideo">Video <small>paling besar 500 MB, boleh menyusul</small></label><input type="file" id="fVideo" accept="video/*">
       </div>
 
       <div class="bagian">
@@ -357,18 +357,59 @@ function unggah(jenis, f) {
   return bacaB64(f).then(function (b64) { return run('apiUnggah', sesi.kode, sesi.wa, jenis, f.name, b64); });
 }
 
+// ---------- video: dikirim bertahap langsung ke Google Drive
+var MAKS_VIDEO = 500 * 1024 * 1024;
+function ambilVideo(id) {
+  var f = el(id).files[0];
+  if (!f) return null;
+  if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|3gp|mkv|avi)$/i.test(f.name)) throw new Error('Berkas video harus berupa video (mp4, mov, atau sejenisnya).');
+  if (f.size > MAKS_VIDEO) throw new Error('Video lebih besar dari 500 MB. Rekam ulang dengan resolusi 720p atau perkecil dulu.');
+  return f;
+}
+function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+function mb(n) { return (n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace('.', ','); }
+// Mengembalikan janji berisi status kiriman terbaru. kabar(teks) dipanggil tiap ada kemajuan.
+async function unggahVideo(f, kabar) {
+  kabar('Menyiapkan unggahan video...');
+  var s = await run('apiMulaiVideo', sesi.kode, sesi.wa, f.name, f.size, f.type, location.origin);
+  var pos = 0, gagal = 0, potong = s.potong || 8388608;
+  function maju() { kabar('Mengunggah video: ' + Math.floor(pos / f.size * 100) + '% (' + mb(pos) + ' dari ' + mb(f.size) + ' MB). Jangan tutup halaman ini.'); }
+  function akhir(r) { return r.json().then(function (j) { kabar('Video sampai, menyimpan...'); return run('apiSelesaiVideo', sesi.kode, sesi.wa, j.id); }); }
+  function sampai(r, kira) { var g = /-(\d+)$/.exec(r.headers.get('Range') || ''); return g ? Number(g[1]) + 1 : kira; }
+  maju();
+  while (true) {
+    var ujung = Math.min(pos + potong, f.size);
+    try {
+      var r = await fetch(s.url, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + pos + '-' + (ujung - 1) + '/' + f.size }, body: f.slice(pos, ujung) });
+      if (r.status === 200 || r.status === 201) return akhir(r);
+      if (r.status !== 308) throw new Error('Drive menjawab ' + r.status + '.');
+      pos = sampai(r, ujung); gagal = 0; maju();
+    } catch (e) {
+      gagal++;
+      if (gagal > 6) throw new Error('Sambungan terputus berulang kali. Periksa internet Anda lalu unggah ulang.');
+      kabar('Sambungan terganggu, mencoba lagi (' + gagal + ')... Jangan tutup halaman ini.');
+      await tunggu(2500 * gagal);
+      try { // tanya Drive sudah menerima sampai mana
+        var q = await fetch(s.url, { method: 'PUT', headers: { 'Content-Range': 'bytes */' + f.size } });
+        if (q.status === 200 || q.status === 201) return akhir(q);
+        if (q.status === 308) pos = sampai(q, q.headers.get('Range') === null ? pos : 0);
+      } catch (e2) { /* masih putus: ulangi potongan yang sama */ }
+    }
+  }
+}
+
 // ---------- daftar
 function kirimDaftar(ev) {
   ev.preventDefault();
   var d = { situs: el('situs').value, setuju: el('setuju').checked };
-  ['nama', 'wa', 'domisili', 'pekerjaan', 'merek', 'jenis', 'milik', 'mulai', 'gabung', 'umur', 'berhenti', 'jabatan', 'portoTautan', 'video'].forEach(function (k) { d[k] = el(k).value.trim(); });
+  ['nama', 'wa', 'domisili', 'pekerjaan', 'merek', 'jenis', 'milik', 'mulai', 'gabung', 'umur', 'berhenti', 'jabatan', 'portoTautan'].forEach(function (k) { d[k] = el(k).value.trim(); });
   var i;
   for (i = 1; i <= 10; i++) d['a' + i] = el('a' + i).value.trim();
   for (i = 1; i <= 9; i++) d['p' + i] = el('p' + i).value;
   for (i = 1; i <= 5; i++) d['e' + i] = el('e' + i).value.trim();
-  var cv, porto, rencana;
+  var cv, porto, rencana, video;
   try {
-    cv = ambilFile('fCv', 'CV'); porto = ambilFile('fPorto', 'Portofolio'); rencana = ambilFile('fRencana', 'Rencana bisnis');
+    cv = ambilFile('fCv', 'CV'); porto = ambilFile('fPorto', 'Portofolio'); rencana = ambilFile('fRencana', 'Rencana bisnis'); video = ambilVideo('fVideo');
     if (!cv) throw new Error('CV belum dipilih.');
     if (!porto && !d.portoTautan) throw new Error('Portofolio belum ada. Pilih file PDF atau isi tautannya.');
   } catch (e) { pesan('pesanDaftar', 'salah', e.message); return; }
@@ -385,7 +426,18 @@ function kirimDaftar(ev) {
     var catatan = [];
     function lanjut(n) {
       if (n >= antre.length) {
-        el('hasilUnggah').innerHTML = catatan.join('') + (d.video ? '' : '<div class="pesan catat">Rencana bisnis dan video yang belum dikirim bisa menyusul lewat menu "Lengkapi asesmen".</div>');
+        var tutup = function () {
+          el('hasilUnggah').innerHTML = catatan.join('') + (rencana && video ? '' : '<div class="pesan catat">Rencana bisnis dan video yang belum dikirim bisa menyusul lewat menu "Lengkapi asesmen".</div>');
+        };
+        if (!video) { tutup(); return; }
+        unggahVideo(video, function (teks) {
+          el('hasilUnggah').innerHTML = catatan.join('') + '<div class="pesan catat">' + esc(teks) + '</div>';
+        }).then(function () {
+          catatan.push('<div class="pesan benar">Video sudah diterima.</div>');
+        }).catch(function (e) {
+          video = null;
+          catatan.push('<div class="pesan salah">Video gagal diunggah: ' + esc(galat(e)) + ' Unggah ulang lewat tombol di bawah.</div>');
+        }).then(tutup);
         return;
       }
       el('hasilUnggah').innerHTML = catatan.join('') + '<div class="pesan catat">Mengunggah ' + antre[n][2] + ' (' + (n + 1) + ' dari ' + antre.length + '). Jangan tutup halaman ini.</div>';
@@ -438,8 +490,13 @@ function tampilStatus(s) {
     return '<div class="baris"><div class="judul"><span>' + judul + '</span>' + lencana(!!isi) + '</div>' +
       (tutup ? '' : '<input type="url" id="t_' + jenis + '" maxlength="500" placeholder="https://" value="' + esc(isi) + '" style="margin:8px 0"><button class="btn dua kecil" onclick="kirimTautan(\'' + jenis + '\')">Simpan tautan</button>') + '</div>';
   }
+  function barisVideo(isi) {
+    return '<div class="baris"><div class="judul"><span>Video</span>' + lencana(!!isi) + '</div>' +
+      (tutup ? '' : '<input type="file" id="u_video" accept="video/*"><button class="btn dua kecil" id="bVideo" onclick="kirimVideo()">' + (isi ? 'Ganti video' : 'Unggah video') + '</button>' +
+        '<p class="ket" style="margin:6px 0 0">Paling besar 500 MB. Jangan tutup halaman selama mengunggah.</p>') + '</div>';
+  }
   el('sDaftar').innerHTML = file('cv', 'CV (PDF)', s.punya.cv) + file('porto', 'Portofolio (PDF)', s.punya.porto) +
-    tautan('portoTautan', 'Tautan portofolio', s.punya.portoTautan) + file('rencana', 'Rencana bisnis (PDF)', s.punya.rencana) + tautan('video', 'Tautan video', s.punya.video);
+    tautan('portoTautan', 'Tautan portofolio', s.punya.portoTautan) + file('rencana', 'Rencana bisnis (PDF)', s.punya.rencana) + barisVideo(s.punya.video);
 }
 function kirimFile(jenis, judul) {
   var f;
@@ -447,6 +504,14 @@ function kirimFile(jenis, judul) {
   pesan('pesanStatus', 'catat', 'Mengunggah ' + judul + '. Jangan tutup halaman ini.');
   unggah(jenis, f).then(function (s) { pesan('pesanStatus', 'benar', judul + ' sudah diterima.'); tampilStatus(Object.assign({ buka: true }, s)); })
     .catch(function (e) { pesan('pesanStatus', 'salah', galat(e)); });
+}
+function kirimVideo() {
+  var f;
+  try { f = ambilVideo('u_video'); if (!f) throw new Error('Pilih videonya dulu.'); } catch (e) { pesan('pesanStatus', 'salah', e.message); return; }
+  el('bVideo').disabled = true;
+  unggahVideo(f, function (teks) { pesan('pesanStatus', 'catat', teks); })
+    .then(function (s) { tampilStatus(Object.assign({ buka: true }, s)); pesan('pesanStatus', 'benar', 'Video sudah diterima.'); })
+    .catch(function (e) { pesan('pesanStatus', 'salah', 'Video gagal diunggah: ' + galat(e)); if (el('bVideo')) el('bVideo').disabled = false; });
 }
 function kirimTautan(jenis) {
   var u = el('t_' + jenis).value.trim();
