@@ -66,6 +66,7 @@ tr.klik { cursor:pointer; } tr.klik:hover { background:#F2F6FB; }
 .batang i { display:block; height:100%; }
 .rinci { background:#FAFBFD; }
 .rinci td { font-size:14px; }
+.tautan .wa{background:#fff6e0;border:1px solid #f0c36d;color:#7a5200;padding:6px 10px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -142,6 +143,8 @@ function pesan(id, jenis, teks) { el(id).innerHTML = teks ? '<div class="pesan '
 function galat(e) { return (e && e.message === 'Failed to fetch') ? 'Tidak tersambung ke server. Periksa internet lalu coba lagi.' : ((e && e.message) || String(e)); }
 function angka1(x) { return x === null || x === undefined ? '-' : String(x).replace('.', ','); }
 function tautanAman(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+// video yang dikirim kandidat lewat WhatsApp tercatat "WHATSAPP <waktu>"
+function videoWa(u) { return /^WHATSAPP/.test(u || '') ? '<span class="wa">Video dikirim lewat WhatsApp HRD (' + esc(String(u).replace(/^WHATSAPP\s*/, '')) + '). Minta HRD meneruskan videonya.</span>' : ''; }
 
 // ---------- masuk
 function masuk() {
@@ -210,7 +213,7 @@ function tampilKiriman() {
   function t(u, teks) { var a = tautanAman(u); return a ? '<a href="' + esc(a) + '" target="_blank" rel="noopener noreferrer">' + teks + '</a>' : '<span>' + teks + ': belum ada</span>'; }
   var h = '<h2>' + esc(p.nama) + ' <span class="kecil">' + esc(p.kode) + '</span></h2>';
   if (buka.kurang.length) h += '<div class="pesan salah">Asesmen belum lengkap (kurang: ' + esc(buka.kurang.join(', ')) + '). Belum bisa dinilai.</div>';
-  h += '<div class="tautan">' + t(p.cv, 'Buka CV') + t(p.porto, 'Buka portofolio (PDF)') + t(p.portoTautan, 'Buka tautan portofolio') + t(p.rencana, 'Buka rencana bisnis') + t(p.video, 'Buka video') + '</div>';
+  h += '<div class="tautan">' + t(p.cv, 'Buka CV') + t(p.porto, 'Buka portofolio (PDF)') + t(p.portoTautan, 'Buka tautan portofolio') + t(p.rencana, 'Buka rencana bisnis') + (videoWa(p.video) || t(p.video, 'Buka video')) + '</div>';
   h += '<h3>A. Data diri</h3><dl class="kv"><dt>Domisili</dt><dd>' + esc(p.domisili) + '</dd><dt>Pekerjaan sekarang</dt><dd>' + esc(p.pekerjaan) + '</dd><dt>WhatsApp</dt><dd>' + esc(p.wa) + '</dd><dt>Melamar</dt><dd>' + esc(p.waktu) + '</dd></dl>';
   h += '<h3>B. Merek yang diceritakan</h3><dl class="kv"><dt>Nama merek</dt><dd>' + esc(p.merek) + '</dd><dt>Jenis produk</dt><dd>' + esc(p.jenis) + '</dd><dt>Milik siapa</dt><dd>' + esc(p.milik) +
     '</dd><dt>Merek mulai dijual</dt><dd>' + esc(p.mulai) + '</dd><dt>Kandidat bergabung</dt><dd>' + esc(p.gabung) + '</dd><dt>Umur merek saat bergabung</dt><dd>' + esc(p.umur) +
@@ -316,7 +319,7 @@ function muatHasil() {
         h += '<td>' + p.juriSelesai + ' dari ' + p.juriTotal + '</td><td>' + (me.length ? (perlu ? '<span class="lencana belum">PERLU PERHATIAN (' + perlu + ' penilai)</span>' : '<span class="lencana ok">LAYAK</span>') : '-') + '</td></tr>';
       }
       function t(u, teks) { var a = tautanAman(u); return a ? '<a href="' + esc(a) + '" target="_blank" rel="noopener noreferrer">' + teks + '</a>' : ''; }
-      h += '<tr class="rinci sembunyi" id="rin' + i + '"><td></td><td colspan="8"><div class="tautan" style="margin-bottom:8px">' + t(p.cv, 'CV') + t(p.porto, 'Portofolio') + t(p.portoTautan, 'Tautan portofolio') + t(p.rencana, 'Rencana bisnis') + t(p.video, 'Video') + '</div>' +
+      h += '<tr class="rinci sembunyi" id="rin' + i + '"><td></td><td colspan="8"><div class="tautan" style="margin-bottom:8px">' + t(p.cv, 'CV') + t(p.porto, 'Portofolio') + t(p.portoTautan, 'Tautan portofolio') + t(p.rencana, 'Rencana bisnis') + (videoWa(p.video) || t(p.video, 'Video')) + '</div>' +
         '<div class="kecil">WhatsApp: ' + esc(p.wa) + '</div>' +
         (p.perJuri.length ? '<table><tr><th>Penilai</th><th>Nilai akhir</th><th>Mental dan Emosi</th><th>Catatan penilai</th></tr>' + p.perJuri.map(function (x) {
           return '<tr><td>' + esc(x.juri) + '</td><td>' + (x.akhir === null ? 'belum selesai' : angka1(x.akhir)) + '</td><td>' + esc(x.me || '-') + '</td><td>' + esc(x.catatan || '-') + '</td></tr>';

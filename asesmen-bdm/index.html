@@ -67,6 +67,7 @@ th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertica
 th { background:#EEF2F7; }
 footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34px; }
 @media (max-width:560px) { header h1 { font-size:23px; } .grid2, .dua-kolom { grid-template-columns:1fr; } .bobot div { font-size:11px; } }
+.cadangan{margin-top:12px;padding:10px 12px;border:1px dashed #c9c2d8;border-radius:10px;background:#faf8fd}.cadangan summary{cursor:pointer;font-weight:600}.cadangan ol{margin:6px 0 0 18px;padding:0}.cadangan a.btn{text-decoration:none;display:inline-block}
 </style>
 </head>
 <body>
@@ -165,6 +166,7 @@ footer { color:var(--mute); font-size:13px; text-align:center; padding:20px 0 34
       <li>Wajah terlihat, bicara sendiri, tidak membaca teks.</li>
       <li>Cukup direkam dengan HP. Boleh sambil menunjukkan contoh produk.</li>
       <li>Diunggah langsung di halaman ini, paling besar 500 MB. Rekam dengan resolusi 720p supaya berkasnya tidak terlalu besar.</li>
+      <li>Kalau unggah gagal, video boleh dikirim lewat tautan Google Drive Anda atau lewat WhatsApp HRD (menu "Lengkapi asesmen").</li>
       <li>Bagian setelah menit ke-5 tidak dinilai.</li>
     </ul>
   </details>
@@ -325,6 +327,7 @@ function buka(id) {
 
 // ---------- info rekrutmen
 run('apiInfo').then(function (i) {
+  INFO = i;
   var h = '';
   if (i.batas) h += '<dt>Batas kirim</dt><dd>' + esc(i.batas) + '</dd>';
   if (i.pengumuman) h += '<dt>Pengumuman hasil</dt><dd>' + esc(i.pengumuman) + '</dd>';
@@ -399,6 +402,7 @@ async function unggahVideo(f, kabar) {
 }
 
 // ---------- daftar
+var INFO = {};
 function kirimDaftar(ev) {
   ev.preventDefault();
   var d = { situs: el('situs').value, setuju: el('setuju').checked };
@@ -436,7 +440,7 @@ function kirimDaftar(ev) {
           catatan.push('<div class="pesan benar">Video sudah diterima.</div>');
         }).catch(function (e) {
           video = null;
-          catatan.push('<div class="pesan salah">Video gagal diunggah: ' + esc(galat(e)) + ' Unggah ulang lewat tombol di bawah.</div>');
+          catatan.push('<div class="pesan salah">Video gagal diunggah: ' + esc(galat(e)) + ' Buka "Lengkapi asesmen" di bawah untuk mengunggah ulang, atau kirim lewat tautan Google Drive' + (INFO.waVideo ? ' atau WhatsApp' : '') + '.</div>');
         }).then(tutup);
         return;
       }
@@ -491,9 +495,20 @@ function tampilStatus(s) {
       (tutup ? '' : '<input type="url" id="t_' + jenis + '" maxlength="500" placeholder="https://" value="' + esc(isi) + '" style="margin:8px 0"><button class="btn dua kecil" onclick="kirimTautan(\'' + jenis + '\')">Simpan tautan</button>') + '</div>';
   }
   function barisVideo(isi) {
-    return '<div class="baris"><div class="judul"><span>Video</span>' + lencana(!!isi) + '</div>' +
+    var lewatWa = /^WHATSAPP/.test(isi || ''), tautanLuar = /^https?:/i.test(isi || '') && !/drive\.google\.com\/file\/d\/[\w-]+\/view\?usp=drivesdk/.test(isi);
+    var lenc = lewatWa ? '<span class="lencana ok">Dikirim lewat WhatsApp</span>' : lencana(!!isi);
+    return '<div class="baris"><div class="judul"><span>Video</span>' + lenc + '</div>' +
+      (lewatWa ? '<p class="ket" style="margin:6px 0">Tercatat ' + esc(isi.replace(/^WHATSAPP\s*/, '')) + '. HRD akan mencocokkan video di WhatsApp dengan kode kandidat Anda. Kalau videonya belum terkirim, kirim ulang lewat tombol WhatsApp di bawah.</p>' : '') +
       (tutup ? '' : '<input type="file" id="u_video" accept="video/*"><button class="btn dua kecil" id="bVideo" onclick="kirimVideo()">' + (isi ? 'Ganti video' : 'Unggah video') + '</button>' +
-        '<p class="ket" style="margin:6px 0 0">Paling besar 500 MB. Jangan tutup halaman selama mengunggah.</p>') + '</div>';
+        '<p class="ket" style="margin:6px 0 0">Paling besar 500 MB. Jangan tutup halaman selama mengunggah.</p>' +
+        '<details id="dCadangan" class="cadangan"' + (lewatWa || tautanLuar ? ' open' : '') + '><summary>Unggah gagal? Pakai cara lain</summary>' +
+        '<p><b>Cara A. Tautan Google Drive</b></p>' +
+        '<ol class="ket"><li>Unggah video ke Google Drive Anda.</li><li>Ketuk titik tiga pada video, pilih <b>Bagikan</b>, ubah akses menjadi <b>Siapa saja yang memiliki link</b>.</li><li>Salin link, tempel di bawah, lalu ketuk Simpan tautan.</li></ol>' +
+        '<input type="url" id="t_video" maxlength="500" placeholder="https://drive.google.com/..." value="' + (tautanLuar ? esc(isi) : '') + '" style="margin:8px 0"><button class="btn dua kecil" onclick="kirimTautan(\'video\')">Simpan tautan</button>' +
+        (INFO.waVideo ? '<p style="margin-top:14px"><b>Cara B. Kirim lewat WhatsApp</b></p>' +
+          '<p class="ket">Ketuk tombol di bawah. WhatsApp terbuka dengan pesan berisi kode kandidat Anda. Lampirkan videonya (pilih <b>Dokumen</b> supaya gambar tidak buram), lalu kirim.</p>' +
+          '<a class="btn dua kecil" id="bWa" href="' + esc(tautanWa()) + '" target="_blank" rel="noopener" onclick="catatWa()">Kirim video lewat WhatsApp</a>' : '') +
+        '</details>') + '</div>';
   }
   el('sDaftar').innerHTML = file('cv', 'CV (PDF)', s.punya.cv) + file('porto', 'Portofolio (PDF)', s.punya.porto) +
     tautan('portoTautan', 'Tautan portofolio', s.punya.portoTautan) + file('rencana', 'Rencana bisnis (PDF)', s.punya.rencana) + barisVideo(s.punya.video);
@@ -511,7 +526,23 @@ function kirimVideo() {
   el('bVideo').disabled = true;
   unggahVideo(f, function (teks) { pesan('pesanStatus', 'catat', teks); })
     .then(function (s) { tampilStatus(Object.assign({ buka: true }, s)); pesan('pesanStatus', 'benar', 'Video sudah diterima.'); })
-    .catch(function (e) { pesan('pesanStatus', 'salah', 'Video gagal diunggah: ' + galat(e)); if (el('bVideo')) el('bVideo').disabled = false; });
+    .catch(function (e) {
+      pesan('pesanStatus', 'salah', 'Video gagal diunggah: ' + galat(e) + ' Coba lagi, atau pakai cara lain di bagian Video.');
+      if (el('bVideo')) el('bVideo').disabled = false;
+      if (el('dCadangan')) { el('dCadangan').open = true; el('dCadangan').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    });
+}
+function tautanWa() {
+  var no = String(INFO.waVideo || '').replace(/^0/, '62');
+  var teks = 'Halo HRD SKN, saya mengirim video asesmen Business Development Manager.\nKode kandidat: ' + sesi.kode + '\nNama: ' + (el('sNama').textContent || '') + '\n(video terlampir)';
+  return 'https://wa.me/' + no + '?text=' + encodeURIComponent(teks);
+}
+function catatWa() {
+  // WhatsApp dibuka oleh tautan; di sini hanya mencatat bahwa kandidat memilih WhatsApp
+  run('apiVideoLewatWa', sesi.kode, sesi.wa).then(function (s) {
+    tampilStatus(Object.assign({ buka: true }, s));
+    pesan('pesanStatus', 'benar', 'Tercatat: video dikirim lewat WhatsApp. Pastikan videonya benar-benar terkirim di WhatsApp.');
+  }).catch(function (e) { pesan('pesanStatus', 'salah', galat(e)); });
 }
 function kirimTautan(jenis) {
   var u = el('t_' + jenis).value.trim();
