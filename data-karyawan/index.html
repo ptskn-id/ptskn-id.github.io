@@ -47,6 +47,10 @@
   .foto-kotak img { max-width:100%; max-height:220px; border-radius:6px; display:none; margin:0 auto 8px; }
   .foto-kotak.ada img { display:block; }
   .foto-kotak .t { font-size:14px; color:var(--navy2); font-weight:600; }
+  .ktp-info { margin-top:8px; font-size:13.5px; padding:9px 11px; border-radius:7px; background:#fff8e1; border:1px solid #f3d27a; color:#5b4300; }
+  .ktp-info.gagal { background:#f3f4f6; border-color:#d1d5db; color:#374151; }
+  .otomatis { background:#fffbea !important; }
+  .pil label.otomatis { border-color:#e0b84a; }
   .setuju { display:flex; gap:10px; align-items:flex-start; font-size:14px; }
   .setuju input { width:20px; height:20px; margin-top:2px; accent-color:var(--navy2); flex:none; }
   #kirim { width:100%; font:inherit; font-weight:700; font-size:17px; padding:15px; border:0; border-radius:9px; background:var(--navy2); color:#fff; cursor:pointer; letter-spacing:.3px; }
@@ -77,6 +81,17 @@
 
     <section>
       <h2>Data Diri</h2>
+      <div class="f" data-k="foto">
+        <label class="j">Foto KTP <span class="wajib">*</span></label>
+        <div class="foto-kotak" id="fotoKotak">
+          <img id="fotoPrev" alt="Pratinjau KTP">
+          <div class="t" id="fotoTeks">Ketuk untuk foto / pilih gambar KTP</div>
+          <div class="bantu">Foto KTP <b>dulu</b>: NIK, nama, jenis kelamin, agama, status &amp; alamat akan terisi otomatis. KTP harus terbaca jelas, tidak silau, tidak terpotong.</div>
+        </div>
+        <input type="file" id="foto" accept="image/*" hidden>
+        <div id="ktpInfo" class="ktp-info" hidden></div>
+        <div class="salah">Foto KTP wajib diunggah.</div>
+      </div>
       <div class="f" data-k="divisi">
         <label class="j" for="divisi">Divisi <span class="wajib">*</span></label>
         <div id="divisiWadah"><select id="divisi" disabled><option>Memuat daftar divisi...</option></select></div>
@@ -93,15 +108,13 @@
         <div class="bantu" id="nikHitung">0 / 16 angka</div>
         <div class="salah">NIK harus 16 angka.</div>
       </div>
-      <div class="f" data-k="foto">
-        <label class="j">Foto KTP <span class="wajib">*</span></label>
-        <div class="foto-kotak" id="fotoKotak">
-          <img id="fotoPrev" alt="Pratinjau KTP">
-          <div class="t" id="fotoTeks">Ketuk untuk foto / pilih gambar KTP</div>
-          <div class="bantu">Pastikan tulisan di KTP terbaca jelas, tidak silau, tidak terpotong.</div>
+      <div class="f" data-k="jk">
+        <label class="j">Jenis kelamin <span class="wajib">*</span></label>
+        <div class="pil">
+          <label><input type="radio" name="jk" value="Laki-laki"> Laki-laki</label>
+          <label><input type="radio" name="jk" value="Perempuan"> Perempuan</label>
         </div>
-        <input type="file" id="foto" accept="image/*" hidden>
-        <div class="salah">Foto KTP wajib diunggah.</div>
+        <div class="salah">Pilih jenis kelamin.</div>
       </div>
       <div class="f" data-k="agama">
         <label class="j" for="agama">Agama <span class="wajib">*</span></label>
@@ -151,6 +164,43 @@
         <div class="bantu">Isi 0 bila belum punya anak.</div>
         <div class="salah">Jumlah anak diisi angka (0 bila belum ada).</div>
       </div>
+    </section>
+
+    <section>
+      <h2>Kontak Darurat</h2>
+      <div class="bantu" style="margin:-4px 0 12px">Orang yang dihubungi HRD bila terjadi sesuatu pada Anda. Nomornya harus <b>berbeda</b> dari nomor Anda sendiri.</div>
+      <div class="f" data-k="ortuNama">
+        <label class="j" for="ortuNama">Nama orang tua <span class="wajib">*</span></label>
+        <input type="text" id="ortuNama" autocapitalize="characters" autocomplete="off">
+        <div class="salah">Nama orang tua wajib diisi.</div>
+      </div>
+      <div class="f" data-k="ortuHub">
+        <label class="j">Hubungan <span class="wajib">*</span></label>
+        <div class="pil">
+          <label><input type="radio" name="ortuHub" value="Ayah"> Ayah</label>
+          <label><input type="radio" name="ortuHub" value="Ibu"> Ibu</label>
+          <label><input type="radio" name="ortuHub" value="Wali"> Wali</label>
+        </div>
+        <div class="salah">Pilih hubungan.</div>
+      </div>
+      <div class="f" data-k="ortuHp">
+        <label class="j" for="ortuHp">No HP orang tua <span class="wajib">*</span></label>
+        <input type="tel" id="ortuHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx">
+        <div class="salah">No HP orang tua tidak valid / sama dengan nomor Anda.</div>
+      </div>
+      <div id="blokPasangan" hidden>
+        <div class="f" data-k="pasNama">
+          <label class="j" for="pasNama">Nama <span class="lblPas">istri/suami</span> <span class="wajib">*</span></label>
+          <input type="text" id="pasNama" autocapitalize="characters" autocomplete="off">
+          <div class="salah">Nama <span class="lblPas">istri/suami</span> wajib diisi.</div>
+        </div>
+        <div class="f" data-k="pasHp">
+          <label class="j" for="pasHp">No HP <span class="lblPas">istri/suami</span> <span class="wajib">*</span></label>
+          <input type="tel" id="pasHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx">
+          <div class="salah">No HP tidak valid / sama dengan nomor Anda.</div>
+        </div>
+      </div>
+      <div class="bantu" id="infoPasangan">Kontak istri/suami muncul di sini bila status pernikahan Anda <b>Menikah</b>.</div>
     </section>
 
     <section>
@@ -311,11 +361,69 @@ $('foto').addEventListener('change', function () {
     $('fotoKotak').classList.add('ada');
     $('fotoTeks').textContent = 'Ganti foto';
     tandai('foto', false);
+    bacaKtpOtomatis(fotoData);
   }).catch(function () {
     fotoData = null;
     $('fotoKotak').classList.remove('ada');
     $('fotoTeks').textContent = 'Foto tidak bisa dibaca. Coba foto ulang pakai kamera (format JPG).';
   });
+});
+// ---------- Baca KTP otomatis: isi kolom yang masih kosong / yang sebelumnya terisi otomatis ----------
+var NAMA_KOLOM = { nik: 'NIK', nama: 'nama', jk: 'jenis kelamin', agama: 'agama', darah: 'golongan darah', nikah: 'status pernikahan', alamat: 'alamat rumah orang tua' };
+var nomorBaca = 0;
+function isiTeks(el, v) {
+  if (!v || !(el.value === '' || el.classList.contains('otomatis'))) return false;
+  el.value = v;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.classList.add('otomatis');
+  return true;
+}
+function isiRadio(nama, v) {
+  var pilih = document.querySelector('input[name="' + nama + '"][value="' + v + '"]');
+  if (!v || !pilih) return false;
+  var sudah = document.querySelector('input[name="' + nama + '"]:checked');
+  if (sudah && !sudah.closest('label').classList.contains('otomatis')) return false;
+  document.querySelectorAll('input[name="' + nama + '"]').forEach(function (r) { r.closest('label').classList.remove('otomatis'); });
+  pilih.checked = true;
+  pilih.closest('label').classList.add('otomatis');
+  pilih.dispatchEvent(new Event('change', { bubbles: true }));
+  pilih.closest('label').classList.add('otomatis');
+  return true;
+}
+function bacaKtpOtomatis(foto) {
+  var info = $('ktpInfo'), no = ++nomorBaca;
+  info.hidden = false; info.className = 'ktp-info'; info.textContent = 'Membaca data KTP... (beberapa detik)';
+  panggil({ aksi: 'bacaKtp', foto: foto }).then(function (r) {
+    if (no !== nomorBaca) return; // sudah ganti foto lagi
+    var d = (r && r.ok && r.data) || {}, terisi = [];
+    if (isiTeks($('nik'), d.nik)) terisi.push('nik');
+    if (isiTeks($('nama'), d.nama)) terisi.push('nama');
+    if (isiRadio('jk', d.jk)) terisi.push('jk');
+    if (d.agama && ($('agama').value === '' || $('agama').classList.contains('otomatis'))) {
+      $('agama').value = d.agama; $('agama').classList.add('otomatis'); terisi.push('agama');
+    }
+    if (isiRadio('darah', d.darah)) terisi.push('darah');
+    if (isiRadio('nikah', d.nikah)) terisi.push('nikah');
+    if (isiTeks($('alamatOrtu'), d.alamat)) terisi.push('alamat');
+    terisi.forEach(function (k) { tandai(k === 'alamat' ? 'alamatOrtu' : k, false); });
+    if (terisi.length) {
+      info.innerHTML = '&#10003; Terisi otomatis dari KTP: <b>' + terisi.map(function (k) { return NAMA_KOLOM[k]; }).join(', ') +
+        '</b>. Kolom berwarna kuning &mdash; <b>mohon dicek lagi</b>, betulkan bila ada yang salah baca.';
+    } else {
+      info.className = 'ktp-info gagal';
+      info.textContent = 'Data KTP tidak terbaca otomatis (mungkin buram/silau). Tidak apa-apa, silakan isi manual, atau foto ulang lebih jelas.';
+    }
+  }).catch(function () {
+    if (no !== nomorBaca) return;
+    info.className = 'ktp-info gagal';
+    info.textContent = 'Pembacaan otomatis gagal. Silakan isi data manual.';
+  });
+}
+document.addEventListener('input', function (e) { if (e.isTrusted && e.target.classList) e.target.classList.remove('otomatis'); });
+document.addEventListener('change', function (e) {
+  if (!e.isTrusted || !e.target) return;
+  if (e.target.type === 'radio') document.querySelectorAll('input[name="' + e.target.name + '"]').forEach(function (r) { r.closest('label').classList.remove('otomatis'); });
+  else if (e.target.classList) e.target.classList.remove('otomatis');
 });
 function kecilkan(file) {
   return new Promise(function (ok, gagal) {
@@ -368,6 +476,16 @@ document.querySelectorAll('[data-gps]').forEach(function (b) {
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   });
 });
+// ---------- Kontak darurat pasangan: hanya bila Menikah; label ikut jenis kelamin ----------
+function aturPasangan() {
+  var nikah = nilaiRadio('nikah') === 'Menikah', jk = nilaiRadio('jk');
+  $('blokPasangan').hidden = !nikah;
+  $('infoPasangan').hidden = nikah;
+  var lbl = jk === 'Laki-laki' ? 'istri' : (jk === 'Perempuan' ? 'suami' : 'istri/suami');
+  document.querySelectorAll('.lblPas').forEach(function (e) { e.textContent = lbl; });
+  if (!nikah) { tandai('pasNama', false); tandai('pasHp', false); }
+}
+document.querySelectorAll('input[name="nikah"], input[name="jk"]').forEach(function (r) { r.addEventListener('change', aturPasangan); });
 $('anSama').addEventListener('click', function () {
   $('an').value = bersih($('nama').value).toUpperCase();
   if ($('an').value) tandai('an', false);
@@ -387,7 +505,9 @@ function kumpulkan() {
     nama: $('nama').value, nik: $('nik').value, foto: fotoData,
     agama: $('agama').value, darah: nilaiRadio('darah'), ibu: $('ibu').value, npwp: $('npwp').value,
     nikah: nilaiRadio('nikah'), anak: $('anak').value,
-    hp: $('hp').value, email: $('email').value,
+    hp: $('hp').value, email: $('email').value, jk: nilaiRadio('jk'),
+    ortuNama: $('ortuNama').value, ortuHub: nilaiRadio('ortuHub'), ortuHp: $('ortuHp').value,
+    pasNama: $('pasNama').value, pasHp: $('pasHp').value,
     bank: $('bank').value, rekening: $('rekening').value, an: $('an').value,
     alamatOrtu: $('alamatOrtu').value, lokOrtu: $('lokOrtu').value,
     alamatKini: $('alamatKini').value, lokKini: $('lokKini').value,
@@ -395,6 +515,7 @@ function kumpulkan() {
   };
 }
 function bersih(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function hpRapi(s) { return String(s == null ? '' : s).replace(/[^\d+]/g, '').replace(/^\+?62/, '0'); }
 function periksaForm(d) {
   var g = {};
   if (!bersih(d.divisi)) g.divisi = 1;
@@ -408,7 +529,18 @@ function periksaForm(d) {
   if (np && np.length !== 15 && np.length !== 16) g.npwp = 1;
   if (!d.nikah) g.nikah = 1;
   if (!/^\d{1,2}$/.test(bersih(d.anak))) g.anak = 1;
-  if (!/^08\d{7,12}$/.test(String(d.hp).replace(/[^\d+]/g, '').replace(/^\+?62/, '0'))) g.hp = 1;
+  var hpSaya = hpRapi(d.hp);
+  if (!/^08\d{7,12}$/.test(hpSaya)) g.hp = 1;
+  if (!d.jk) g.jk = 1;
+  if (bersih(d.ortuNama).length < 3) g.ortuNama = 1;
+  if (!d.ortuHub) g.ortuHub = 1;
+  var hpO = hpRapi(d.ortuHp);
+  if (!/^08\d{7,12}$/.test(hpO) || hpO === hpSaya) g.ortuHp = 1;
+  if (d.nikah === 'Menikah') {
+    if (bersih(d.pasNama).length < 3) g.pasNama = 1;
+    var hpP = hpRapi(d.pasHp);
+    if (!/^08\d{7,12}$/.test(hpP) || hpP === hpSaya) g.pasHp = 1;
+  }
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(bersih(d.email))) g.email = 1;
   if (bersih(d.bank).length < 2) g.bank = 1;
   var rek = String(d.rekening).replace(/\D/g, '');
