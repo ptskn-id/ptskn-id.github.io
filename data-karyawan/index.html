@@ -1,1 +1,432 @@
-sementara
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Karyawan SKN</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Formulir Data Karyawan SKN">
+<meta property="og:description" content="Isi data diri Anda untuk database HRD PT SKN.">
+<link rel="icon" href="https://ptskn-id.github.io/img/ikon.png">
+<style>
+  :root { --navy:#0c1424; --navy2:#1f2a44; --gading:#f7f4ee; --emas:#b8975a; --merah:#b91c1c; --abu:#6b7280; --garis:#e3ddd0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Roboto, Arial, sans-serif; background:var(--gading); color:#1c2433; font-size:16px; line-height:1.45; }
+  header { background:var(--navy); color:#fff; padding:22px 18px 20px; border-bottom:3px solid var(--emas); }
+  .kepala { max-width:640px; margin:0 auto; display:flex; gap:14px; align-items:center; }
+  .kepala img { width:46px; height:46px; border-radius:8px; background:#fff; padding:4px; }
+  .kepala h1 { margin:0; font-size:20px; letter-spacing:.3px; }
+  .kepala p { margin:2px 0 0; font-size:13px; color:#cfd6e4; }
+  main { max-width:640px; margin:0 auto; padding:16px 14px 40px; }
+  .info { background:#fff; border-left:4px solid var(--emas); padding:12px 14px; font-size:14px; border-radius:6px; margin-bottom:14px; }
+  section { background:#fff; border:1px solid var(--garis); border-radius:10px; padding:16px 16px 6px; margin-bottom:14px; }
+  section h2 { margin:0 0 12px; font-size:15px; text-transform:uppercase; letter-spacing:1px; color:var(--navy2); border-bottom:1px solid var(--garis); padding-bottom:8px; }
+  .f { margin-bottom:14px; }
+  label.j { display:block; font-weight:600; font-size:14px; margin-bottom:5px; }
+  .wajib { color:var(--merah); }
+  .opsi { color:var(--abu); font-weight:400; font-size:12px; }
+  input[type=text], input[type=email], input[type=tel], input[type=number], select, textarea {
+    width:100%; font:inherit; padding:11px 12px; border:1px solid #cbd2dc; border-radius:7px; background:#fff; color:inherit; }
+  textarea { min-height:78px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--emas); border-color:var(--emas); }
+  .bantu { font-size:12.5px; color:var(--abu); margin-top:5px; }
+  .salah { font-size:13px; color:var(--merah); margin-top:5px; display:none; }
+  .f.galat .salah { display:block; }
+  .f.galat input, .f.galat select, .f.galat textarea { border-color:var(--merah); }
+  .pil { display:flex; flex-wrap:wrap; gap:8px; }
+  .pil label { flex:1 1 auto; min-width:90px; border:1px solid #cbd2dc; border-radius:7px; padding:10px 12px; display:flex; align-items:center; gap:8px; cursor:pointer; font-size:15px; }
+  .pil input { accent-color:var(--navy2); width:18px; height:18px; margin:0; }
+  .pil label:has(input:checked) { border-color:var(--navy2); background:#eef1f7; font-weight:600; }
+  .tombol-kecil { margin-top:7px; font:inherit; font-size:13.5px; padding:8px 12px; border:1px solid var(--navy2); background:#fff; color:var(--navy2); border-radius:7px; cursor:pointer; }
+  .tombol-kecil:disabled { opacity:.6; }
+  .cek-peta { font-size:13px; margin-left:8px; color:var(--navy2); }
+  details.cara { font-size:13px; color:#374151; background:#faf8f3; border:1px dashed var(--garis); border-radius:7px; padding:8px 10px; margin-top:7px; }
+  details.cara summary { cursor:pointer; color:var(--navy2); font-weight:600; }
+  details.cara ol { margin:6px 0 2px; padding-left:20px; }
+  .foto-kotak { border:1.5px dashed #b6bfcc; border-radius:9px; padding:14px; text-align:center; background:#fafbfc; cursor:pointer; }
+  .foto-kotak img { max-width:100%; max-height:220px; border-radius:6px; display:none; margin:0 auto 8px; }
+  .foto-kotak.ada img { display:block; }
+  .foto-kotak .t { font-size:14px; color:var(--navy2); font-weight:600; }
+  .setuju { display:flex; gap:10px; align-items:flex-start; font-size:14px; }
+  .setuju input { width:20px; height:20px; margin-top:2px; accent-color:var(--navy2); flex:none; }
+  #kirim { width:100%; font:inherit; font-weight:700; font-size:17px; padding:15px; border:0; border-radius:9px; background:var(--navy2); color:#fff; cursor:pointer; letter-spacing:.3px; }
+  #kirim:disabled { background:#7b8496; cursor:wait; }
+  #pesan { display:none; margin:0 0 14px; padding:12px 14px; border-radius:8px; font-size:14px; white-space:pre-line; }
+  #pesan.err { display:block; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+  #selesai { display:none; text-align:center; background:#fff; border:1px solid var(--garis); border-radius:10px; padding:34px 20px; }
+  #selesai .cek { width:64px; height:64px; border-radius:50%; background:#15803d; color:#fff; font-size:36px; line-height:64px; margin:0 auto 14px; }
+  #selesai h2 { margin:0 0 8px; color:var(--navy2); }
+  footer { text-align:center; font-size:12px; color:var(--abu); padding:6px 0 26px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kepala">
+    <img src="https://ptskn-id.github.io/img/ikon.png" alt="SKN">
+    <div>
+      <h1>Formulir Data Karyawan</h1>
+      <p>PT Satelit Komunika Nusantara &middot; HRD</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <form id="form" novalidate>
+    <div class="info">Isi sesuai <b>KTP</b> dan keadaan sekarang. Tanda <span class="wajib">*</span> wajib diisi. Data hanya dipakai HRD untuk keperluan administrasi karyawan.<br>Kalau ada data yang berubah, isi lagi formulir ini dengan <b>NIK yang sama</b>; data lama Anda akan diperbarui.</div>
+    <div id="pesan"></div>
+
+    <section>
+      <h2>Data Diri</h2>
+      <div class="f" data-k="divisi">
+        <label class="j" for="divisi">Divisi <span class="wajib">*</span></label>
+        <div id="divisiWadah"><select id="divisi" disabled><option>Memuat daftar divisi...</option></select></div>
+        <div class="salah">Divisi wajib diisi.</div>
+      </div>
+      <div class="f" data-k="nama">
+        <label class="j" for="nama">Nama lengkap (sesuai KTP) <span class="wajib">*</span></label>
+        <input type="text" id="nama" autocomplete="name" autocapitalize="characters">
+        <div class="salah">Nama lengkap wajib diisi.</div>
+      </div>
+      <div class="f" data-k="nik">
+        <label class="j" for="nik">NIK (16 angka di KTP) <span class="wajib">*</span></label>
+        <input type="text" id="nik" inputmode="numeric" maxlength="20" placeholder="contoh: 1371xxxxxxxxxxxx">
+        <div class="bantu" id="nikHitung">0 / 16 angka</div>
+        <div class="salah">NIK harus 16 angka.</div>
+      </div>
+      <div class="f" data-k="foto">
+        <label class="j">Foto KTP <span class="wajib">*</span></label>
+        <div class="foto-kotak" id="fotoKotak">
+          <img id="fotoPrev" alt="Pratinjau KTP">
+          <div class="t" id="fotoTeks">Ketuk untuk foto / pilih gambar KTP</div>
+          <div class="bantu">Pastikan tulisan di KTP terbaca jelas, tidak silau, tidak terpotong.</div>
+        </div>
+        <input type="file" id="foto" accept="image/*" hidden>
+        <div class="salah">Foto KTP wajib diunggah.</div>
+      </div>
+      <div class="f" data-k="agama">
+        <label class="j" for="agama">Agama <span class="wajib">*</span></label>
+        <select id="agama">
+          <option value="">- pilih -</option>
+          <option>Islam</option><option>Kristen Protestan</option><option>Katolik</option>
+          <option>Hindu</option><option>Buddha</option><option>Konghucu</option>
+        </select>
+        <div class="salah">Pilih agama.</div>
+      </div>
+      <div class="f" data-k="darah">
+        <label class="j">Golongan darah <span class="wajib">*</span></label>
+        <div class="pil">
+          <label><input type="radio" name="darah" value="A"> A</label>
+          <label><input type="radio" name="darah" value="B"> B</label>
+          <label><input type="radio" name="darah" value="AB"> AB</label>
+          <label><input type="radio" name="darah" value="O"> O</label>
+          <label><input type="radio" name="darah" value="Tidak Tahu"> Tidak tahu</label>
+        </div>
+        <div class="salah">Pilih golongan darah.</div>
+      </div>
+      <div class="f" data-k="ibu">
+        <label class="j" for="ibu">Nama ibu kandung <span class="wajib">*</span></label>
+        <input type="text" id="ibu" autocapitalize="characters">
+        <div class="salah">Nama ibu kandung wajib diisi.</div>
+      </div>
+      <div class="f" data-k="npwp">
+        <label class="j" for="npwp">NPWP <span class="opsi">(kosongkan bila tidak punya)</span></label>
+        <input type="text" id="npwp" inputmode="numeric" maxlength="25">
+        <div class="salah">NPWP harus 15 atau 16 angka.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Keluarga</h2>
+      <div class="f" data-k="nikah">
+        <label class="j">Status pernikahan <span class="wajib">*</span></label>
+        <div class="pil">
+          <label><input type="radio" name="nikah" value="Menikah"> Menikah</label>
+          <label><input type="radio" name="nikah" value="Tidak Menikah"> Tidak menikah</label>
+        </div>
+        <div class="salah">Pilih status pernikahan.</div>
+      </div>
+      <div class="f" data-k="anak">
+        <label class="j" for="anak">Jumlah anak <span class="wajib">*</span></label>
+        <input type="number" id="anak" inputmode="numeric" min="0" max="20" value="0">
+        <div class="bantu">Isi 0 bila belum punya anak.</div>
+        <div class="salah">Jumlah anak diisi angka (0 bila belum ada).</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Kontak</h2>
+      <div class="f" data-k="hp">
+        <label class="j" for="hp">No HP / WhatsApp <span class="wajib">*</span></label>
+        <input type="tel" id="hp" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+        <div class="salah">No HP tidak valid (contoh 081234567890).</div>
+      </div>
+      <div class="f" data-k="email">
+        <label class="j" for="email">Email <span class="wajib">*</span></label>
+        <input type="email" id="email" autocomplete="email" inputmode="email">
+        <div class="salah">Email tidak valid.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Alamat Rumah Orang Tua</h2>
+      <div class="f" data-k="alamatOrtu">
+        <label class="j" for="alamatOrtu">Alamat lengkap <span class="wajib">*</span></label>
+        <textarea id="alamatOrtu" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan, kota/kabupaten"></textarea>
+        <div class="salah">Alamat rumah orang tua wajib diisi lengkap.</div>
+      </div>
+      <div class="f" data-k="lokOrtu">
+        <label class="j" for="lokOrtu">Shareloc Google Maps <span class="wajib">*</span></label>
+        <input type="text" id="lokOrtu" inputmode="url" placeholder="tempel link, contoh https://maps.app.goo.gl/...">
+        <button type="button" class="tombol-kecil" data-gps="lokOrtu">&#128205; Pakai lokasi saya sekarang</button><a class="cek-peta" id="cek-lokOrtu" target="_blank" rel="noopener" hidden>Cek di peta &rsaquo;</a>
+        <div class="bantu">Tombol lokasi hanya dipakai kalau Anda <b>sedang berada</b> di rumah orang tua.</div>
+        <details class="cara"><summary>Cara ambil link shareloc</summary><ol>
+          <li>Buka aplikasi <b>Google Maps</b>.</li>
+          <li>Cari / geser peta ke rumah, lalu <b>tekan lama</b> di titik rumah sampai muncul pin merah.</li>
+          <li>Ketuk <b>Bagikan</b> &rarr; <b>Salin link</b> (Copy link).</li>
+          <li>Kembali ke sini, tekan lama di kotak lalu <b>Tempel</b>.</li></ol></details>
+        <div class="salah">Isi dengan link Google Maps.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Tempat Tinggal Saat Ini (Kos / Rumah)</h2>
+      <div class="f" data-k="alamatKini">
+        <label class="j" for="alamatKini">Alamat lengkap <span class="wajib">*</span></label>
+        <textarea id="alamatKini" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan, kota/kabupaten"></textarea>
+        <button type="button" class="tombol-kecil" id="samaOrtu">Sama dengan rumah orang tua</button>
+        <div class="salah">Alamat tinggal saat ini wajib diisi lengkap.</div>
+      </div>
+      <div class="f" data-k="lokKini">
+        <label class="j" for="lokKini">Shareloc Google Maps <span class="wajib">*</span></label>
+        <input type="text" id="lokKini" inputmode="url" placeholder="tempel link, contoh https://maps.app.goo.gl/...">
+        <button type="button" class="tombol-kecil" data-gps="lokKini">&#128205; Pakai lokasi saya sekarang</button><a class="cek-peta" id="cek-lokKini" target="_blank" rel="noopener" hidden>Cek di peta &rsaquo;</a>
+        <div class="bantu">Kalau Anda sedang di kos/rumah sekarang, cukup tekan tombol lokasi.</div>
+        <details class="cara"><summary>Cara ambil link shareloc</summary><ol>
+          <li>Buka aplikasi <b>Google Maps</b>.</li>
+          <li>Cari / geser peta ke tempat tinggal, lalu <b>tekan lama</b> di titiknya sampai muncul pin merah.</li>
+          <li>Ketuk <b>Bagikan</b> &rarr; <b>Salin link</b> (Copy link).</li>
+          <li>Kembali ke sini, tekan lama di kotak lalu <b>Tempel</b>.</li></ol></details>
+        <div class="salah">Isi dengan link Google Maps.</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="f" data-k="setuju">
+        <label class="setuju"><input type="checkbox" id="setuju"> <span>Saya menyatakan data di atas <b>benar</b> dan bersedia data ini disimpan serta dipakai HRD PT SKN untuk keperluan kepegawaian.</span></label>
+        <div class="salah">Centang pernyataan ini dulu.</div>
+      </div>
+    </section>
+
+    <button type="submit" id="kirim">Kirim Data</button>
+  </form>
+
+  <div id="selesai">
+    <div class="cek">&#10003;</div>
+    <h2>Terima kasih!</h2>
+    <p id="selesaiTeks">Data Anda sudah tersimpan di database HRD.</p>
+    <p class="bantu">Kalau ada yang salah atau berubah, buka link ini lagi dan isi ulang dengan NIK yang sama.</p>
+  </div>
+</main>
+<footer>&copy; PT Satelit Komunika Nusantara</footer>
+
+<script>
+// ====== ALAMAT WEB APP (diisi setelah Apps Script di-deploy) ======
+var API = 'https://script.google.com/macros/s/AKfycbwUqzpljWlkGe3I7uAT3pYG4wFxM__iMLlsMQhFULtO9VO3IcnV5QFrCB-uB4vrjjlcfw/exec';
+// uji lokal: ?api=/api-uji (hanya di localhost)
+(function () {
+  var q = new URLSearchParams(location.search).get('api');
+  if (q && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) API = q;
+})();
+
+var $ = function (id) { return document.getElementById(id); };
+var fotoData = null; // {nama, tipe, data(base64)}
+var daftarDivisi = [];
+
+function panggil(isi) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi) })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+
+// ---------- Divisi: dari tab DIVISI di Sheet; kosong = ketik bebas ----------
+function pasangDivisi(list) {
+  daftarDivisi = list || [];
+  var w = $('divisiWadah');
+  if (daftarDivisi.length) {
+    var s = '<select id="divisi"><option value="">- pilih divisi -</option>';
+    daftarDivisi.forEach(function (d) { s += '<option>' + d.replace(/[<>&"]/g, '') + '</option>'; });
+    w.innerHTML = s + '</select>';
+  } else {
+    w.innerHTML = '<input type="text" id="divisi" placeholder="contoh: Sales, Gudang, Finance">';
+  }
+}
+panggil({ aksi: 'divisi' }).then(function (r) { pasangDivisi(r && r.ok ? r.divisi : []); })
+  .catch(function () { pasangDivisi([]); });
+
+// ---------- NIK ----------
+$('nik').addEventListener('input', function () {
+  var n = this.value.replace(/\D/g, '');
+  if (n !== this.value) this.value = n;
+  $('nikHitung').textContent = n.length + ' / 16 angka';
+  $('nikHitung').style.color = n.length === 16 ? '#15803d' : '';
+});
+
+// ---------- Foto KTP: diperkecil di HP sebelum dikirim ----------
+$('fotoKotak').addEventListener('click', function () { $('foto').click(); });
+$('foto').addEventListener('change', function () {
+  var file = this.files && this.files[0];
+  if (!file) return;
+  $('fotoTeks').textContent = 'Memproses foto...';
+  kecilkan(file).then(function (h) {
+    fotoData = { nama: file.name, tipe: 'image/jpeg', data: h.split(',')[1] };
+    $('fotoPrev').src = h;
+    $('fotoKotak').classList.add('ada');
+    $('fotoTeks').textContent = 'Ganti foto';
+    tandai('foto', false);
+  }).catch(function () {
+    fotoData = null;
+    $('fotoKotak').classList.remove('ada');
+    $('fotoTeks').textContent = 'Foto tidak bisa dibaca. Coba foto ulang pakai kamera (format JPG).';
+  });
+});
+function kecilkan(file) {
+  return new Promise(function (ok, gagal) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var maks = 1600, w = img.naturalWidth, h = img.naturalHeight;
+      var s = Math.min(1, maks / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * s); c.height = Math.round(h * s);
+      var g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); gagal(); };
+    img.src = url;
+  });
+}
+
+// ---------- Shareloc ----------
+function ambilLinkMaps(s) {
+  var m = String(s || '').match(/https?:\/\/[^\s]+/i);
+  if (!m) return '';
+  var u = m[0].replace(/[),.;]+$/, '');
+  return /^https?:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.[a-z.]+\/|(www\.)?google\.[a-z.]+\/maps)/i.test(u) ? u : '';
+}
+['lokOrtu', 'lokKini'].forEach(function (id) {
+  $(id).addEventListener('input', function () {
+    var u = ambilLinkMaps(this.value), a = $('cek-' + id);
+    if (u) { a.href = u; a.hidden = false; } else a.hidden = true;
+  });
+});
+document.querySelectorAll('[data-gps]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var id = b.getAttribute('data-gps'), teks = b.innerHTML;
+    if (!navigator.geolocation) { alert('HP ini tidak mendukung ambil lokasi. Silakan tempel link dari Google Maps.'); return; }
+    b.disabled = true; b.textContent = 'Mengambil lokasi...';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+      $(id).value = 'https://www.google.com/maps?q=' + lat + ',' + lng;
+      $(id).dispatchEvent(new Event('input'));
+      tandai(id, false);
+      b.disabled = false; b.innerHTML = teks;
+      if (pos.coords.accuracy > 100) alert('Lokasi kurang akurat (±' + Math.round(pos.coords.accuracy) + ' m). Cek di peta; kalau meleset, tempel link dari Google Maps.');
+    }, function () {
+      b.disabled = false; b.innerHTML = teks;
+      alert('Lokasi tidak bisa diambil. Izinkan akses lokasi di browser, atau tempel link dari Google Maps.');
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+});
+$('samaOrtu').addEventListener('click', function () {
+  $('alamatKini').value = $('alamatOrtu').value;
+  $('lokKini').value = $('lokOrtu').value;
+  $('lokKini').dispatchEvent(new Event('input'));
+  tandai('alamatKini', false); tandai('lokKini', false);
+});
+
+// ---------- Kumpulkan & periksa ----------
+function nilaiRadio(n) { var r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ''; }
+function kumpulkan() {
+  return {
+    divisi: ($('divisi').value || '').trim(),
+    nama: $('nama').value, nik: $('nik').value, foto: fotoData,
+    agama: $('agama').value, darah: nilaiRadio('darah'), ibu: $('ibu').value, npwp: $('npwp').value,
+    nikah: nilaiRadio('nikah'), anak: $('anak').value,
+    hp: $('hp').value, email: $('email').value,
+    alamatOrtu: $('alamatOrtu').value, lokOrtu: $('lokOrtu').value,
+    alamatKini: $('alamatKini').value, lokKini: $('lokKini').value,
+    setuju: $('setuju').checked
+  };
+}
+function bersih(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function periksaForm(d) {
+  var g = {};
+  if (!bersih(d.divisi)) g.divisi = 1;
+  if (bersih(d.nama).length < 3) g.nama = 1;
+  if (String(d.nik).replace(/\D/g, '').length !== 16) g.nik = 1;
+  if (!d.foto) g.foto = 1;
+  if (!d.agama) g.agama = 1;
+  if (!d.darah) g.darah = 1;
+  if (bersih(d.ibu).length < 2) g.ibu = 1;
+  var np = String(d.npwp).replace(/\D/g, '');
+  if (np && np.length !== 15 && np.length !== 16) g.npwp = 1;
+  if (!d.nikah) g.nikah = 1;
+  if (!/^\d{1,2}$/.test(bersih(d.anak))) g.anak = 1;
+  if (!/^08\d{7,12}$/.test(String(d.hp).replace(/[^\d+]/g, '').replace(/^\+?62/, '0'))) g.hp = 1;
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(bersih(d.email))) g.email = 1;
+  if (bersih(d.alamatOrtu).length < 10) g.alamatOrtu = 1;
+  if (!ambilLinkMaps(d.lokOrtu)) g.lokOrtu = 1;
+  if (bersih(d.alamatKini).length < 10) g.alamatKini = 1;
+  if (!ambilLinkMaps(d.lokKini)) g.lokKini = 1;
+  if (!d.setuju) g.setuju = 1;
+  return g;
+}
+function tandai(k, galat) {
+  var el = document.querySelector('.f[data-k="' + k + '"]');
+  if (el) el.classList.toggle('galat', !!galat);
+}
+document.addEventListener('input', function (e) {
+  var f = e.target.closest && e.target.closest('.f');
+  if (f) f.classList.remove('galat');
+});
+document.addEventListener('change', function (e) {
+  var f = e.target.closest && e.target.closest('.f');
+  if (f) f.classList.remove('galat');
+});
+
+$('form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var p = $('pesan'); p.className = ''; p.textContent = '';
+  var d = kumpulkan(), g = periksaForm(d), kunci = Object.keys(g);
+  document.querySelectorAll('.f').forEach(function (el) { el.classList.toggle('galat', !!g[el.getAttribute('data-k')]); });
+  if (kunci.length) {
+    var pertama = document.querySelector('.f.galat');
+    if (pertama) pertama.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  var b = $('kirim');
+  b.disabled = true; b.textContent = 'Mengirim... jangan tutup halaman';
+  panggil({ aksi: 'kirim', data: d }).then(function (r) {
+    if (r && r.ok) {
+      $('form').style.display = 'none';
+      $('selesaiTeks').textContent = r.baru ? 'Data Anda sudah tersimpan di database HRD.' : 'Data Anda sudah diperbarui di database HRD.';
+      $('selesai').style.display = 'block';
+      window.scrollTo(0, 0);
+    } else {
+      p.className = 'err';
+      p.textContent = 'Data belum terkirim:\n' + ((r && r.pesan) || 'Terjadi kesalahan.');
+      p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }).catch(function () {
+    p.className = 'err';
+    p.textContent = 'Gagal terhubung ke server. Cek sinyal internet lalu tekan Kirim Data lagi (isian Anda masih ada).';
+    p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }).then(function () {
+    b.disabled = false; b.textContent = 'Kirim Data';
+  });
+});
+</script>
+</body>
+</html>
