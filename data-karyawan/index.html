@@ -168,6 +168,35 @@
     </section>
 
     <section>
+      <h2>Rekening Bank</h2>
+      <div class="f" data-k="bank">
+        <label class="j" for="bank">Nama bank <span class="wajib">*</span></label>
+        <input type="text" id="bank" list="daftarBank" autocapitalize="characters" placeholder="ketik atau pilih, contoh: BCA">
+        <datalist id="daftarBank">
+          <option value="BCA"><option value="BRI"><option value="BNI"><option value="MANDIRI">
+          <option value="BSI (BANK SYARIAH INDONESIA)"><option value="CIMB NIAGA"><option value="DANAMON"><option value="PERMATA">
+          <option value="BTN"><option value="OCBC"><option value="MAYBANK"><option value="PANIN">
+          <option value="BANK NAGARI"><option value="BANK SUMUT"><option value="BANK RIAU KEPRI SYARIAH"><option value="BANK SULUTGO">
+          <option value="SEABANK"><option value="BANK JAGO"><option value="BLU BY BCA DIGITAL">
+        </datalist>
+        <div class="salah">Nama bank wajib diisi.</div>
+      </div>
+      <div class="f" data-k="rekening">
+        <label class="j" for="rekening">Nomor rekening <span class="wajib">*</span></label>
+        <input type="text" id="rekening" inputmode="numeric" maxlength="30" autocomplete="off">
+        <div class="bantu">Angka saja, sesuai buku tabungan / aplikasi bank.</div>
+        <div class="salah">Nomor rekening harus angka saja (6-20 angka).</div>
+      </div>
+      <div class="f" data-k="an">
+        <label class="j" for="an">Atas nama (a/n) rekening <span class="wajib">*</span></label>
+        <input type="text" id="an" autocapitalize="characters" autocomplete="off">
+        <button type="button" class="tombol-kecil" id="anSama">Sama dengan nama saya</button>
+        <div class="bantu">Tulis persis seperti nama pemilik di buku tabungan.</div>
+        <div class="salah">Nama pemilik rekening (a/n) wajib diisi.</div>
+      </div>
+    </section>
+
+    <section>
       <h2>Alamat Rumah Orang Tua</h2>
       <div class="f" data-k="alamatOrtu">
         <label class="j" for="alamatOrtu">Alamat lengkap <span class="wajib">*</span></label>
@@ -339,6 +368,10 @@ document.querySelectorAll('[data-gps]').forEach(function (b) {
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   });
 });
+$('anSama').addEventListener('click', function () {
+  $('an').value = bersih($('nama').value).toUpperCase();
+  if ($('an').value) tandai('an', false);
+});
 $('samaOrtu').addEventListener('click', function () {
   $('alamatKini').value = $('alamatOrtu').value;
   $('lokKini').value = $('lokOrtu').value;
@@ -355,6 +388,7 @@ function kumpulkan() {
     agama: $('agama').value, darah: nilaiRadio('darah'), ibu: $('ibu').value, npwp: $('npwp').value,
     nikah: nilaiRadio('nikah'), anak: $('anak').value,
     hp: $('hp').value, email: $('email').value,
+    bank: $('bank').value, rekening: $('rekening').value, an: $('an').value,
     alamatOrtu: $('alamatOrtu').value, lokOrtu: $('lokOrtu').value,
     alamatKini: $('alamatKini').value, lokKini: $('lokKini').value,
     setuju: $('setuju').checked
@@ -376,6 +410,10 @@ function periksaForm(d) {
   if (!/^\d{1,2}$/.test(bersih(d.anak))) g.anak = 1;
   if (!/^08\d{7,12}$/.test(String(d.hp).replace(/[^\d+]/g, '').replace(/^\+?62/, '0'))) g.hp = 1;
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(bersih(d.email))) g.email = 1;
+  if (bersih(d.bank).length < 2) g.bank = 1;
+  var rek = String(d.rekening).replace(/\D/g, '');
+  if (rek.length < 6 || rek.length > 20 || /[^\d\s.\-]/.test(d.rekening)) g.rekening = 1;
+  if (bersih(d.an).length < 3) g.an = 1;
   if (bersih(d.alamatOrtu).length < 10) g.alamatOrtu = 1;
   if (!ambilLinkMaps(d.lokOrtu)) g.lokOrtu = 1;
   if (bersih(d.alamatKini).length < 10) g.alamatKini = 1;
