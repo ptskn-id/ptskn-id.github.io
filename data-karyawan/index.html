@@ -47,6 +47,13 @@
   .foto-kotak img { max-width:100%; max-height:220px; border-radius:6px; display:none; margin:0 auto 8px; }
   .foto-kotak.ada img { display:block; }
   .foto-kotak .t { font-size:14px; color:var(--navy2); font-weight:600; }
+  .lengkapi { background:#eef4ff; border:1px solid #c7d7f5; border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:14.5px; line-height:1.5; }
+  .lengkapi.ok { background:#ecfdf3; border-color:#a7e3bf; }
+  .lengkapi input { margin-top:4px; }
+  .tombol2 { margin-top:10px; background:#fff; color:#1f2a44; border:1.5px solid #1f2a44; border-radius:8px; padding:9px 14px; font-weight:700; font-size:14.5px; cursor:pointer; }
+  .tombol2:disabled { opacity:.6; }
+  #cekPesan { margin-top:8px; color:#b91c1c; white-space:pre-line; }
+  .sembunyi { display:none !important; }
   .sub-j { font-weight:700; font-size:14px; color:#1f2a44; margin:14px 0 8px; padding-top:10px; border-top:1px dashed #d1d5db; }
   .sub-j.awal { border-top:0; padding-top:0; margin-top:4px; }
   .ktp-info { margin-top:8px; font-size:13.5px; padding:9px 11px; border-radius:7px; background:#fff8e1; border:1px solid #f3d27a; color:#5b4300; }
@@ -79,6 +86,19 @@
 <main>
   <form id="form" novalidate>
     <div class="info">Isi sesuai <b>KTP</b> dan keadaan sekarang. Tanda <span class="wajib">*</span> wajib diisi. Data hanya dipakai HRD untuk keperluan administrasi karyawan.<br>Kalau ada data yang berubah, isi lagi formulir ini dengan <b>NIK yang sama</b>; data lama Anda akan diperbarui.</div>
+    <div class="lengkapi" id="kotakLengkapi">
+      <div><b>Sudah pernah mengisi formulir ini?</b> Tidak perlu isi ulang semuanya &mdash; cukup lengkapi data yang masih kosong.</div>
+      <button type="button" class="tombol2" id="bukaLengkapi">Lengkapi data saya</button>
+      <div id="formCek" hidden>
+        <label class="j" for="cekNik">NIK (16 angka)</label>
+        <input type="text" id="cekNik" inputmode="numeric" maxlength="20" autocomplete="off">
+        <label class="j" for="cekHp" style="margin-top:10px">No HP yang dulu Anda isi di formulir ini</label>
+        <input type="tel" id="cekHp" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+        <button type="button" class="tombol2" id="tombolCek">Cek data saya</button>
+        <div id="cekPesan" class="bantu"></div>
+      </div>
+    </div>
+    <div class="lengkapi ok" id="bannerLengkapi" hidden></div>
     <div id="pesan"></div>
 
     <section>
@@ -578,10 +598,71 @@ document.addEventListener('change', function (e) {
   if (f) f.classList.remove('galat');
 });
 
+// ---------- Mode "Lengkapi data": NIK + No HP -> hanya tampilkan bagian yang masih kosong ----------
+var modeLengkapi = null; // {nik, hp, nama, kurang[]}
+$('bukaLengkapi').addEventListener('click', function () {
+  $('formCek').hidden = false; this.hidden = true; $('cekNik').focus();
+});
+$('tombolCek').addEventListener('click', function () {
+  var nik = $('cekNik').value.replace(/\D/g, ''), hp = hpRapi($('cekHp').value), ps = $('cekPesan'), b = this;
+  if (nik.length !== 16) { ps.textContent = 'NIK harus 16 angka.'; return; }
+  if (!/^08\d{7,12}$/.test(hp)) { ps.textContent = 'No HP tidak valid (contoh 081234567890).'; return; }
+  ps.textContent = ''; b.disabled = true; b.textContent = 'Mengecek...';
+  panggil({ aksi: 'cekKurang', nik: nik, hp: hp }).then(function (r) {
+    if (!r || !r.ok) { ps.textContent = (r && r.pesan) || 'Terjadi kesalahan.'; return; }
+    if (!r.kurang.length) {
+      ps.style.color = '#15803d';
+      ps.textContent = 'Data ' + r.nama + ' sudah lengkap. Tidak ada yang perlu diisi. Terima kasih!';
+      return;
+    }
+    masukModeLengkapi({ nik: nik, hp: hp, nama: r.nama, kurang: r.kurang, nikah: r.nikah, jk: r.jk });
+  }).catch(function () {
+    ps.textContent = 'Gagal terhubung ke server. Cek sinyal internet lalu coba lagi.';
+  }).then(function () { b.disabled = false; b.textContent = 'Cek data saya'; });
+});
+function masukModeLengkapi(m) {
+  modeLengkapi = m;
+  var ada = function (k) { return m.kurang.indexOf(k) >= 0; };
+  // nilai yang sudah ada & dibutuhkan untuk logika form (tidak dikirim ulang ke Sheet)
+  $('nik').value = m.nik; $('hp').value = m.hp;
+  if (!ada('nama')) $('nama').value = m.nama;
+  if (m.nikah && !ada('nikah')) { var rn = document.querySelector('input[name="nikah"][value="' + m.nikah + '"]'); if (rn) rn.checked = true; }
+  if (m.jk && !ada('jk')) { var rj = document.querySelector('input[name="jk"][value="' + m.jk + '"]'); if (rj) rj.checked = true; }
+  aturPasangan();
+  // sembunyikan semua yang sudah terisi
+  document.querySelectorAll('.f[data-k]').forEach(function (el) {
+    var k = el.getAttribute('data-k');
+    if (k !== 'setuju') el.classList.toggle('sembunyi', !ada(k));
+  });
+  if (!ada('alamatOrtu') && $('samaOrtu')) $('samaOrtu').classList.add('sembunyi');
+  if (!ada('foto')) $('ktpInfo').classList.add('sembunyi');
+  var subj = document.querySelectorAll('.sub-j');
+  if (subj[0]) subj[0].classList.toggle('sembunyi', !(ada('ortuNama') || ada('ortuHub') || ada('ortuHp')));
+  if (subj[1]) subj[1].classList.toggle('sembunyi', !(ada('d2Nama') || ada('d2Hub') || ada('d2Hp')));
+  document.querySelectorAll('#form section').forEach(function (s) {
+    if (s.querySelector('[data-k="setuju"]')) return;
+    var terlihat = [].some.call(s.querySelectorAll('.f[data-k]'), function (el) { return !el.classList.contains('sembunyi'); });
+    s.classList.toggle('sembunyi', !terlihat);
+  });
+  $('kotakLengkapi').hidden = true;
+  var n = m.kurang.filter(function (k) { return !(k === 'd2Hub' && nilaiRadio('nikah') === 'Menikah'); }).length;
+  $('bannerLengkapi').innerHTML = 'Halo <b>' + m.nama.replace(/[<>&]/g, '') + '</b>, data Anda sudah tersimpan. Tinggal <b>' + n +
+    ' isian</b> di bawah yang masih kosong. Isian lain tidak perlu diisi ulang.<br><a href="#" id="batalLengkapi">Batal, kembali ke formulir lengkap</a>';
+  $('bannerLengkapi').hidden = false;
+  $('batalLengkapi').addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
+  $('kirim').textContent = 'Simpan Data';
+  window.scrollTo(0, 0);
+}
+
 $('form').addEventListener('submit', function (e) {
   e.preventDefault();
   var p = $('pesan'); p.className = ''; p.textContent = '';
-  var d = kumpulkan(), g = periksaForm(d), kunci = Object.keys(g);
+  var d = kumpulkan(), g = periksaForm(d);
+  if (modeLengkapi) {
+    var boleh = modeLengkapi.kurang.concat(['setuju']);
+    Object.keys(g).forEach(function (k) { if (boleh.indexOf(k) < 0) delete g[k]; });
+  }
+  var kunci = Object.keys(g);
   document.querySelectorAll('.f').forEach(function (el) { el.classList.toggle('galat', !!g[el.getAttribute('data-k')]); });
   if (kunci.length) {
     var pertama = document.querySelector('.f.galat');
@@ -590,10 +671,12 @@ $('form').addEventListener('submit', function (e) {
   }
   var b = $('kirim');
   b.disabled = true; b.textContent = 'Mengirim... jangan tutup halaman';
-  panggil({ aksi: 'kirim', data: d }).then(function (r) {
+  var kiriman = modeLengkapi ? { aksi: 'lengkapi', nik: modeLengkapi.nik, hp: modeLengkapi.hp, data: d } : { aksi: 'kirim', data: d };
+  panggil(kiriman).then(function (r) {
     if (r && r.ok) {
       $('form').style.display = 'none';
-      $('selesaiTeks').textContent = r.baru ? 'Data Anda sudah tersimpan di database HRD.' : 'Data Anda sudah diperbarui di database HRD.';
+      $('selesaiTeks').textContent = modeLengkapi ? 'Data ' + r.nama + ' sudah lengkap di database HRD.'
+        : (r.baru ? 'Data Anda sudah tersimpan di database HRD.' : 'Data Anda sudah diperbarui di database HRD.');
       $('selesai').style.display = 'block';
       window.scrollTo(0, 0);
     } else {
@@ -606,7 +689,7 @@ $('form').addEventListener('submit', function (e) {
     p.textContent = 'Gagal terhubung ke server. Cek sinyal internet lalu tekan Kirim Data lagi (isian Anda masih ada).';
     p.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }).then(function () {
-    b.disabled = false; b.textContent = 'Kirim Data';
+    b.disabled = false; b.textContent = modeLengkapi ? 'Simpan Data' : 'Kirim Data';
   });
 });
 </script>
