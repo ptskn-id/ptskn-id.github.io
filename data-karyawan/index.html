@@ -47,6 +47,8 @@
   .foto-kotak img { max-width:100%; max-height:220px; border-radius:6px; display:none; margin:0 auto 8px; }
   .foto-kotak.ada img { display:block; }
   .foto-kotak .t { font-size:14px; color:var(--navy2); font-weight:600; }
+  .sub-j { font-weight:700; font-size:14px; color:#1f2a44; margin:14px 0 8px; padding-top:10px; border-top:1px dashed #d1d5db; }
+  .sub-j.awal { border-top:0; padding-top:0; margin-top:4px; }
   .ktp-info { margin-top:8px; font-size:13.5px; padding:9px 11px; border-radius:7px; background:#fff8e1; border:1px solid #f3d27a; color:#5b4300; }
   .ktp-info.gagal { background:#f3f4f6; border-color:#d1d5db; color:#374151; }
   .otomatis { background:#fffbea !important; }
@@ -167,12 +169,13 @@
     </section>
 
     <section>
-      <h2>Kontak Darurat</h2>
-      <div class="bantu" style="margin:-4px 0 12px">Orang yang dihubungi HRD bila terjadi sesuatu pada Anda. Nomornya harus <b>berbeda</b> dari nomor Anda sendiri.</div>
+      <h2>Kontak Darurat (wajib 2 orang)</h2>
+      <div class="bantu" style="margin:-4px 0 12px">Orang yang dihubungi HRD bila terjadi sesuatu pada Anda. Harus <b>2 orang berbeda</b>, dan nomornya bukan nomor Anda sendiri.</div>
+      <div class="sub-j awal">Kontak darurat 1 &mdash; Orang tua / wali</div>
       <div class="f" data-k="ortuNama">
-        <label class="j" for="ortuNama">Nama orang tua <span class="wajib">*</span></label>
+        <label class="j" for="ortuNama">Nama <span class="wajib">*</span></label>
         <input type="text" id="ortuNama" autocapitalize="characters" autocomplete="off">
-        <div class="salah">Nama orang tua wajib diisi.</div>
+        <div class="salah">Nama kontak darurat 1 wajib diisi.</div>
       </div>
       <div class="f" data-k="ortuHub">
         <label class="j">Hubungan <span class="wajib">*</span></label>
@@ -184,23 +187,31 @@
         <div class="salah">Pilih hubungan.</div>
       </div>
       <div class="f" data-k="ortuHp">
-        <label class="j" for="ortuHp">No HP orang tua <span class="wajib">*</span></label>
+        <label class="j" for="ortuHp">No HP <span class="wajib">*</span></label>
         <input type="tel" id="ortuHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx">
-        <div class="salah">No HP orang tua tidak valid / sama dengan nomor Anda.</div>
+        <div class="salah">No HP tidak valid / sama dengan nomor Anda.</div>
       </div>
-      <div id="blokPasangan" hidden>
-        <div class="f" data-k="pasNama">
-          <label class="j" for="pasNama">Nama <span class="lblPas">istri/suami</span> <span class="wajib">*</span></label>
-          <input type="text" id="pasNama" autocapitalize="characters" autocomplete="off">
-          <div class="salah">Nama <span class="lblPas">istri/suami</span> wajib diisi.</div>
-        </div>
-        <div class="f" data-k="pasHp">
-          <label class="j" for="pasHp">No HP <span class="lblPas">istri/suami</span> <span class="wajib">*</span></label>
-          <input type="tel" id="pasHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx">
-          <div class="salah">No HP tidak valid / sama dengan nomor Anda.</div>
-        </div>
+
+      <div class="sub-j">Kontak darurat 2 &mdash; <span id="judulD2">istri/suami, atau saudara/kerabat/teman bila belum menikah</span></div>
+      <div class="f" data-k="d2Nama">
+        <label class="j" for="d2Nama">Nama <span class="lblPas"></span> <span class="wajib">*</span></label>
+        <input type="text" id="d2Nama" autocapitalize="characters" autocomplete="off">
+        <div class="salah">Nama kontak darurat 2 wajib diisi.</div>
       </div>
-      <div class="bantu" id="infoPasangan">Kontak istri/suami muncul di sini bila status pernikahan Anda <b>Menikah</b>.</div>
+      <div class="f" data-k="d2Hub" id="blokHub2">
+        <label class="j">Hubungan <span class="wajib">*</span></label>
+        <div class="pil">
+          <label><input type="radio" name="d2Hub" value="Saudara Kandung"> Saudara kandung</label>
+          <label><input type="radio" name="d2Hub" value="Kerabat"> Kerabat</label>
+          <label><input type="radio" name="d2Hub" value="Teman"> Teman</label>
+        </div>
+        <div class="salah">Pilih hubungan.</div>
+      </div>
+      <div class="f" data-k="d2Hp">
+        <label class="j" for="d2Hp">No HP <span class="lblPas"></span> <span class="wajib">*</span></label>
+        <input type="tel" id="d2Hp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx">
+        <div class="salah">No HP tidak valid / sama dengan nomor Anda / sama dengan kontak darurat 1.</div>
+      </div>
     </section>
 
     <section>
@@ -478,12 +489,14 @@ document.querySelectorAll('[data-gps]').forEach(function (b) {
 });
 // ---------- Kontak darurat pasangan: hanya bila Menikah; label ikut jenis kelamin ----------
 function aturPasangan() {
-  var nikah = nilaiRadio('nikah') === 'Menikah', jk = nilaiRadio('jk');
-  $('blokPasangan').hidden = !nikah;
-  $('infoPasangan').hidden = nikah;
-  var lbl = jk === 'Laki-laki' ? 'istri' : (jk === 'Perempuan' ? 'suami' : 'istri/suami');
-  document.querySelectorAll('.lblPas').forEach(function (e) { e.textContent = lbl; });
-  if (!nikah) { tandai('pasNama', false); tandai('pasHp', false); }
+  var st = nilaiRadio('nikah'), nikah = st === 'Menikah', jk = nilaiRadio('jk');
+  var pas = jk === 'Laki-laki' ? 'istri' : (jk === 'Perempuan' ? 'suami' : 'istri/suami');
+  // menikah -> kontak 2 = pasangan (hubungan otomatis); belum -> pilih saudara/kerabat/teman
+  $('blokHub2').hidden = nikah;
+  $('judulD2').textContent = nikah ? pas.charAt(0).toUpperCase() + pas.slice(1)
+    : (st ? 'saudara / kerabat / teman' : 'istri/suami, atau saudara/kerabat/teman bila belum menikah');
+  document.querySelectorAll('.lblPas').forEach(function (e) { e.textContent = nikah ? pas : ''; });
+  if (nikah) tandai('d2Hub', false);
 }
 document.querySelectorAll('input[name="nikah"], input[name="jk"]').forEach(function (r) { r.addEventListener('change', aturPasangan); });
 $('anSama').addEventListener('click', function () {
@@ -507,7 +520,7 @@ function kumpulkan() {
     nikah: nilaiRadio('nikah'), anak: $('anak').value,
     hp: $('hp').value, email: $('email').value, jk: nilaiRadio('jk'),
     ortuNama: $('ortuNama').value, ortuHub: nilaiRadio('ortuHub'), ortuHp: $('ortuHp').value,
-    pasNama: $('pasNama').value, pasHp: $('pasHp').value,
+    d2Nama: $('d2Nama').value, d2Hub: nilaiRadio('d2Hub'), d2Hp: $('d2Hp').value,
     bank: $('bank').value, rekening: $('rekening').value, an: $('an').value,
     alamatOrtu: $('alamatOrtu').value, lokOrtu: $('lokOrtu').value,
     alamatKini: $('alamatKini').value, lokKini: $('lokKini').value,
@@ -536,11 +549,10 @@ function periksaForm(d) {
   if (!d.ortuHub) g.ortuHub = 1;
   var hpO = hpRapi(d.ortuHp);
   if (!/^08\d{7,12}$/.test(hpO) || hpO === hpSaya) g.ortuHp = 1;
-  if (d.nikah === 'Menikah') {
-    if (bersih(d.pasNama).length < 3) g.pasNama = 1;
-    var hpP = hpRapi(d.pasHp);
-    if (!/^08\d{7,12}$/.test(hpP) || hpP === hpSaya) g.pasHp = 1;
-  }
+  if (bersih(d.d2Nama).length < 3) g.d2Nama = 1;
+  if (d.nikah !== 'Menikah' && !d.d2Hub) g.d2Hub = 1;
+  var hp2 = hpRapi(d.d2Hp);
+  if (!/^08\d{7,12}$/.test(hp2) || hp2 === hpSaya || hp2 === hpO) g.d2Hp = 1;
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(bersih(d.email))) g.email = 1;
   if (bersih(d.bank).length < 2) g.bank = 1;
   var rek = String(d.rekening).replace(/\D/g, '');
