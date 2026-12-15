@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PS Sales SKN</title>
+<meta name="theme-color" content="#1f2a44">
+<meta name="description" content="Problem Solving sales SKN: tulis masalah di lapangan, dapat solusinya.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PS Sales">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root { --navy:#1f2a44; --navy-tua:#141c30; --emas:#b8975a; --gading:#f7f4ee; --garis:#e3ddd0; --teks:#1c2433; --abu:#6b7280;
+          --hijau:#15803d; --merah:#b91c1c; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { font-family:"Segoe UI", Roboto, Arial, sans-serif; background:var(--gading); color:var(--teks); font-size:16px; line-height:1.5;
+         -webkit-tap-highlight-color:transparent; min-height:100vh; }
+  button { font:inherit; cursor:pointer; }
+  [hidden] { display:none !important; }
+
+  /* ---------- login ---------- */
+  #layarMasuk { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:28px 22px calc(28px + env(safe-area-inset-bottom)); max-width:440px; margin:0 auto; }
+  .logo { width:76px; height:76px; border-radius:20px; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center;
+          font-weight:800; font-size:30px; letter-spacing:.5px; border-bottom:4px solid var(--emas); margin-bottom:18px; }
+  #layarMasuk h1 { margin:0; font-size:26px; color:var(--navy); }
+  #layarMasuk .sub { margin:4px 0 24px; color:var(--abu); font-size:15px; }
+  label.lbl { display:block; font-weight:600; font-size:14px; margin:14px 0 6px; color:#374151; }
+  input.isian { width:100%; font:inherit; font-size:17px; padding:13px 14px; border:1.5px solid #cbd2dc; border-radius:10px; background:#fff; color:inherit; }
+  input.isian:focus, textarea:focus { outline:none; border-color:var(--navy); box-shadow:0 0 0 3px rgba(31,42,68,.12); }
+  .tombol { width:100%; margin-top:20px; background:var(--navy); color:#fff; border:0; border-radius:10px; padding:14px; font-weight:700; font-size:17px; }
+  .tombol:disabled { background:#7b8496; cursor:wait; }
+  .pesan { margin-top:14px; padding:11px 13px; border-radius:9px; font-size:14.5px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+  .pesan.info { background:#eef4ff; border-color:#c7d7f5; color:#1e3a8a; }
+  .kecil { font-size:13px; color:var(--abu); margin-top:18px; text-align:center; }
+
+  /* ---------- utama ---------- */
+  header.kepala { background:var(--navy); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 0; position:sticky; top:0; z-index:5;
+                  border-bottom:3px solid var(--emas); }
+  .kepala .baris { display:flex; align-items:center; gap:12px; max-width:720px; margin:0 auto; }
+  .kepala .mini { width:38px; height:38px; border-radius:10px; background:#fff; color:var(--navy); font-weight:800; display:flex; align-items:center; justify-content:center; font-size:16px; flex:none; }
+  .kepala .nama { flex:1; min-width:0; }
+  .kepala .nama b { display:block; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kepala .nama span { font-size:12.5px; color:#cfd6e4; }
+  .kepala .keluar { background:none; border:1px solid rgba(255,255,255,.35); color:#fff; border-radius:8px; padding:6px 10px; font-size:13px; }
+  nav.tab { display:flex; max-width:720px; margin:12px auto 0; }
+  nav.tab button { flex:1; background:none; border:0; color:#cfd6e4; padding:10px 0 12px; font-weight:600; font-size:15px; border-bottom:3px solid transparent; margin-bottom:-3px; }
+  nav.tab button.aktif { color:#fff; border-bottom-color:#fff; }
+  main { max-width:720px; margin:0 auto; padding:18px 16px calc(40px + env(safe-area-inset-bottom)); }
+
+  .kotak-tanya { background:#fff; border:1px solid var(--garis); border-radius:14px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .kotak-tanya h2 { margin:0 0 4px; font-size:18px; color:var(--navy); }
+  .kotak-tanya p { margin:0 0 12px; color:var(--abu); font-size:14px; }
+  textarea { width:100%; min-height:96px; resize:vertical; font:inherit; font-size:16px; padding:12px 13px; border:1.5px solid #cbd2dc; border-radius:10px; color:inherit; }
+  .contoh { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+  .contoh button { background:#f3f0e8; border:1px solid var(--garis); color:#4b5563; border-radius:999px; padding:6px 11px; font-size:13px; text-align:left; }
+  .pasang { margin-top:14px; display:flex; align-items:center; gap:10px; background:#fff8e6; border:1px solid #f0d9a4; border-radius:12px; padding:11px 13px; font-size:14px; color:#5b4300; }
+  .pasang button { margin-left:auto; flex:none; background:var(--navy); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-weight:600; font-size:14px; }
+  .pasang .tutup { background:none; color:#5b4300; padding:4px 6px; margin-left:0; }
+
+  .memuat { display:flex; align-items:center; gap:12px; padding:18px 4px; color:var(--abu); }
+  .putar { width:22px; height:22px; border-radius:50%; border:3px solid #d6dbe4; border-top-color:var(--navy); animation:putar .8s linear infinite; flex:none; }
+  @keyframes putar { to { transform:rotate(360deg); } }
+
+  .label-hasil { font-size:12.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--emas); margin:22px 2px 8px; }
+  .kartu { background:#fff; border:1px solid var(--garis); border-radius:14px; padding:16px; margin-bottom:12px; }
+  .kartu.utama { border:1.5px solid var(--navy); box-shadow:0 2px 8px rgba(31,42,68,.08); }
+  .no { white-space:nowrap; flex:none; }
+  .kartu .no, details.mirip .no { display:inline-block; font-size:12px; font-weight:700; color:var(--navy); background:#eef1f7; border-radius:6px; padding:2px 7px; margin-right:6px; }
+  .kartu .tag { display:inline-block; font-size:12px; color:#7c5e1f; background:#fbf3df; border-radius:6px; padding:2px 7px; }
+  .kartu h3 { margin:8px 0 10px; font-size:17px; line-height:1.4; color:var(--navy); }
+  .kartu ol { margin:0; padding-left:22px; }
+  .kartu li { margin:0 0 9px; }
+  .kartu li::marker { color:var(--emas); font-weight:700; }
+  .nilai { margin-top:14px; padding-top:12px; border-top:1px dashed #d1d5db; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px; color:#374151; }
+  .nilai button { background:#fff; border:1.5px solid #cbd2dc; border-radius:8px; padding:7px 14px; font-weight:600; font-size:14px; }
+  .nilai button:disabled { opacity:.5; cursor:default; }
+  .nilai .ok { color:var(--hijau); font-weight:600; }
+  details.mirip { background:#fff; border:1px solid var(--garis); border-radius:12px; margin-bottom:10px; }
+  details.mirip summary { padding:13px 15px; cursor:pointer; list-style:none; font-weight:600; color:var(--navy); display:flex; gap:8px; align-items:flex-start; }
+  details.mirip summary::-webkit-details-marker { display:none; }
+  details.mirip summary::after { content:"+"; margin-left:auto; font-size:20px; line-height:1; color:var(--emas); flex:none; }
+  details.mirip[open] summary::after { content:"\2212"; }
+  details.mirip .isi { padding:0 15px 12px; }
+  details.mirip ol { margin:0; padding-left:22px; }
+  details.mirip li { margin:0 0 8px; }
+  .kosong { background:#fff; border:1px dashed #cbd2dc; border-radius:14px; padding:18px; text-align:center; color:#374151; }
+  .kosong b { display:block; font-size:16px; color:var(--navy); margin-bottom:4px; }
+  .catatan-cadangan { font-size:12.5px; color:var(--abu); margin:6px 2px 0; }
+
+  .cari-ps { position:sticky; top:118px; z-index:3; background:var(--gading); padding:4px 0 10px; }
+  .jumlah { font-size:13px; color:var(--abu); margin:0 2px 10px; }
+  mark { background:#fde68a; color:inherit; padding:0 1px; border-radius:2px; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<section id="layarMasuk" hidden>
+  <div class="logo">PS</div>
+  <h1>PS Sales SKN</h1>
+  <p class="sub">Problem Solving: tulis masalah di lapangan, dapat solusinya dari materi training.</p>
+  <form id="formMasuk" autocomplete="on">
+    <label class="lbl" for="masukId">ID Sales</label>
+    <input class="isian" id="masukId" name="username" autocapitalize="characters" autocomplete="username" placeholder="contoh: PS001" required>
+    <label class="lbl" for="masukPin">PIN</label>
+    <input class="isian" id="masukPin" name="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="4 angka" required>
+    <button class="tombol" id="tombolMasuk" type="submit">Masuk</button>
+  </form>
+  <div class="pesan" id="pesanMasuk" hidden></div>
+  <p class="kecil">Belum punya ID / lupa PIN? Hubungi HRD.</p>
+</section>
+
+<!-- ================= UTAMA ================= -->
+<section id="layarUtama" hidden>
+  <header class="kepala">
+    <div class="baris">
+      <div class="mini">PS</div>
+      <div class="nama"><b id="namaSales">-</b><span id="areaSales"></span></div>
+      <button class="keluar" id="tombolKeluar" type="button">Keluar</button>
+    </div>
+    <nav class="tab">
+      <button type="button" data-tab="tanya" class="aktif">Tanya Masalah</button>
+      <button type="button" data-tab="semua">Semua PS</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TAB TANYA -->
+    <div id="tabTanya">
+      <form class="kotak-tanya" id="formTanya">
+        <h2>Lagi ada masalah apa?</h2>
+        <p>Ceritakan dengan bahasamu sendiri, tidak harus sama dengan materi.</p>
+        <textarea id="isiTanya" maxlength="500" placeholder="Contoh: toko nggak mau order lagi, katanya stok lama belum habis" required></textarea>
+        <div class="contoh" id="contoh">
+          <button type="button">Dealer bilang harga online lebih murah</button>
+          <button type="button">Owner minta tempo pembayaran</button>
+          <button type="button">Toko susah dihubungi, WA tidak dibalas</button>
+        </div>
+        <button class="tombol" id="tombolTanya" type="submit">Cari solusi</button>
+      </form>
+
+      <div class="pasang" id="ajakPasang" hidden>
+        <span id="teksPasang">Pasang app ini di layar HP supaya sekali sentuh langsung terbuka.</span>
+        <button type="button" id="tombolPasang">Pasang</button>
+        <button type="button" class="tutup" id="tutupPasang" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div id="hasil" aria-live="polite"></div>
+    </div>
+
+    <!-- TAB SEMUA PS -->
+    <div id="tabSemua" hidden>
+      <div class="cari-ps"><input class="isian" id="saring" type="search" placeholder="Cari kata, misal: tempo, refund, promotor"></div>
+      <p class="jumlah" id="jumlahPs"></p>
+      <div id="daftarPs"></div>
+    </div>
+  </main>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  // URL web app Apps Script (Deploy > Manage deployments). Untuk uji lokal: index.html?api=uji
+  var API_ASLI = 'https://script.google.com/macros/s/AKfycbxoPrOsTIjzw_9AMbmEfhYiRW3kjwZ6Hm0aw_atMLNK5fETH6V64SDHzTQm8WE6QL3iWQ/exec';
+  var MODE_UJI = new URLSearchParams(location.search).get('api') === 'uji';
+  var KUNCI = 'ps_sales_sesi';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var sesi = null;
+  var bank = null;           // isi "Semua PS" (hanya di memori, tidak disimpan di HP)
+  var sudahDilihat = {};
+
+  /* ---------- server ---------- */
+  function kirim(data) {
+    if (MODE_UJI) return window.parent.ujiPost(JSON.parse(JSON.stringify(data)));
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 60000) : null;
+    return fetch(API_ASLI, {
+      method: 'POST', body: JSON.stringify(data), redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).finally(function () { if (t) clearTimeout(t); });
+  }
+  function denganSesi(o) { o.id = sesi.id; o.pin = sesi.pin; return o; }
+
+  /** ID dinonaktifkan / PIN diganti -> keluarkan dari app. */
+  function cekDitolak(r) {
+    if (r && !r.ok && /^(NONAKTIF|TIDAK_ADA|PIN|TERKUNCI)$/.test(r.kode || '')) {
+      keluar(r.pesan);
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- tampilan ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function daftarPoin(poin) {
+    if (!poin || !poin.length) return '<p style="color:#6b7280;margin:0">Penyelesaian belum diisi trainer.</p>';
+    return '<ol>' + poin.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>';
+  }
+  function tagUntuk(u) {
+    return u === 'ASM' ? ' <span class="tag">sudut pandang leader</span>' : '';
+  }
+
+  function tampilMasuk(pesan, info) {
+    $('layarUtama').hidden = true;
+    $('layarMasuk').hidden = false;
+    var p = $('pesanMasuk');
+    p.hidden = !pesan;
+    p.className = 'pesan' + (info ? ' info' : '');
+    p.textContent = pesan || '';
+  }
+  function tampilUtama() {
+    $('layarMasuk').hidden = true;
+    $('layarUtama').hidden = false;
+    $('namaSales').textContent = sesi.nama || sesi.id;
+    $('areaSales').textContent = [sesi.id, sesi.area].filter(Boolean).join(' · ');
+  }
+
+  function keluar(pesan) {
+    sesi = null; bank = null; sudahDilihat = {};
+    try { localStorage.removeItem(KUNCI); } catch (e) {}
+    $('hasil').innerHTML = '';
+    $('daftarPs').innerHTML = '';
+    $('masukPin').value = '';
+    tampilMasuk(pesan || '', !pesan);
+  }
+
+  /* ---------- login ---------- */
+  $('formMasuk').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var id = $('masukId').value.trim().toUpperCase(), pin = $('masukPin').value.trim();
+    if (!id || !pin) return;
+    var b = $('tombolMasuk');
+    b.disabled = true; b.textContent = 'Memeriksa...';
+    $('pesanMasuk').hidden = true;
+    kirim({ aksi: 'masuk', id: id, pin: pin }).then(function (r) {
+      if (!r.ok) { tampilMasuk(r.pesan || 'Gagal masuk.'); return; }
+      sesi = { id: r.id, pin: pin, nama: r.nama, area: r.area };
+      try { localStorage.setItem(KUNCI, JSON.stringify(sesi)); } catch (e) {}
+      tampilUtama();
+      muatBank();
+      setTimeout(function () { $('isiTanya').focus(); }, 50);
+    }).catch(function () {
+      tampilMasuk('Tidak tersambung ke server. Cek sinyal / internet lalu coba lagi.');
+    }).then(function () { b.disabled = false; b.textContent = 'Masuk'; });
+  });
+
+  $('tombolKeluar').addEventListener('click', function () {
+    if (confirm('Keluar dari PS Sales?')) keluar();
+  });
+
+  /* ---------- tab ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('nav.tab button'), function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('nav.tab button'), function (x) { x.classList.toggle('aktif', x === b); });
+      var semua = b.getAttribute('data-tab') === 'semua';
+      $('tabTanya').hidden = semua;
+      $('tabSemua').hidden = !semua;
+      if (semua && !bank) muatBank();
+      window.scrollTo(0, 0);
+    });
+  });
+
+  /* ---------- tanya ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('#contoh button'), function (b) {
+    b.addEventListener('click', function () { $('isiTanya').value = b.textContent; $('isiTanya').focus(); });
+  });
+  $('isiTanya').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) $('formTanya').requestSubmit();
+  });
+
+  $('formTanya').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var q = $('isiTanya').value.trim();
+    if (q.length < 3) return;
+    var b = $('tombolTanya');
+    b.disabled = true; b.textContent = 'Mencari...';
+    $('hasil').innerHTML = '<div class="memuat"><div class="putar"></div><span>Mencari solusi di bank PS...</span></div>';
+    kirim(denganSesi({ aksi: 'tanya', tanya: q })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (!r.ok) { $('hasil').innerHTML = '<div class="pesan">' + esc(r.pesan || 'Gagal mencari.') + '</div>'; return; }
+      tampilHasil(r);
+    }).catch(function () {
+      $('hasil').innerHTML = '<div class="pesan">Tidak tersambung ke server. Cek sinyal lalu tekan "Cari solusi" lagi.</div>';
+    }).then(function () { b.disabled = false; b.textContent = 'Cari solusi'; });
+  });
+
+  function tampilHasil(r) {
+    var h = '';
+    if (r.hasil && r.hasil.length) {
+      var u = r.hasil[0];
+      h += '<div class="label-hasil">Solusi untuk masalahmu</div>' +
+        '<article class="kartu utama"><span class="no">PS ' + esc(u.no) + '</span>' + tagUntuk(u.untuk) +
+        '<h3>' + esc(u.masalah) + '</h3>' + daftarPoin(u.poin) +
+        '<div class="nilai" data-log="' + esc(r.logId) + '"><span>Membantu?</span>' +
+        '<button type="button" data-n="YA">Ya</button><button type="button" data-n="TIDAK">Tidak</button></div></article>';
+      if (r.hasil.length > 1) {
+        h += '<div class="label-hasil">Masalah lain yang mirip</div>';
+        r.hasil.slice(1).forEach(function (x) {
+          h += '<details class="mirip"><summary><span class="no">PS ' + esc(x.no) + '</span><span>' + esc(x.masalah) + tagUntuk(x.untuk) +
+            '</span></summary><div class="isi">' + daftarPoin(x.poin) + '</div></details>';
+        });
+      }
+      if (r.kataKunci) h += '<p class="catatan-cadangan">Hasil pencarian kata kunci (AI sedang sibuk). Kalau kurang pas, coba tulis dengan kata lain.</p>';
+    } else if (r.status === 'SAPAAN') {
+      h = '<div class="kosong"><b>Halo! &#128075;</b>Tulis masalah yang sedang kamu hadapi di lapangan, nanti dicarikan solusinya.</div>';
+    } else if (r.status === 'DI LUAR TOPIK') {
+      h = '<div class="kosong"><b>Di luar bahan PS</b>App ini khusus masalah pekerjaan sales di lapangan. Coba tulis masalah dengan toko, order, stok, program, atau promotor.</div>';
+    } else {
+      h = '<div class="kosong"><b>Belum ada di bank PS</b>Pertanyaanmu sudah dicatat dan diteruskan ke trainer sebagai bahan PS baru.<br>' +
+        'Sementara itu, diskusikan dengan leader / TS-mu.' +
+        (r.kataKunci ? '<br><br><small>AI sedang sibuk, ini hasil pencarian kata kunci. Coba tulis dengan kata lain atau ulangi sebentar lagi.</small>' : '') + '</div>';
+    }
+    $('hasil').innerHTML = h;
+    var n = $('hasil').querySelector('.nilai');
+    if (n) n.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      var nilai = btn.getAttribute('data-n');
+      Array.prototype.forEach.call(n.querySelectorAll('button'), function (x) { x.disabled = true; });
+      kirim(denganSesi({ aksi: 'nilai', logId: n.getAttribute('data-log'), membantu: nilai })).then(function (r2) {
+        if (cekDitolak(r2)) return;
+        n.innerHTML = nilai === 'YA' ? '<span class="ok">&#10003; Terima kasih!</span>'
+          : '<span>Terima kasih, masukanmu dicatat untuk trainer. Kalau masih bingung, tanyakan ke leader / TS.</span>';
+      }).catch(function () {
+        Array.prototype.forEach.call(n.querySelectorAll('button'), function (x) { x.disabled = false; });
+      });
+    });
+    var awal = $('hasil').querySelector('.label-hasil, .kosong, .pesan');
+    if (awal) awal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ---------- semua PS ---------- */
+  function muatBank() {
+    if (!sesi) return;
+    $('jumlahPs').textContent = 'Memuat daftar PS...';
+    kirim(denganSesi({ aksi: 'daftar' })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (!r.ok) { $('jumlahPs').textContent = r.pesan || 'Gagal memuat.'; return; }
+      bank = r.bank || [];
+      gambarDaftar();
+    }).catch(function () { $('jumlahPs').textContent = 'Tidak tersambung. Buka tab ini lagi nanti.'; });
+  }
+
+  function normal(t) { return String(t || '').toLowerCase(); }
+  function sorot(teks, kata) {
+    var e = esc(teks);
+    if (!kata.length) return e;
+    var pola = new RegExp('(' + kata.map(function (k) { return esc(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi');
+    return e.replace(pola, '<mark>$1</mark>');
+  }
+
+  function gambarDaftar() {
+    if (!bank) return;
+    var kata = normal($('saring').value).split(/\s+/).filter(function (k) { return k.length >= 2; });
+    var cocok = bank.filter(function (b) {
+      var t = normal(b.masalah + ' ' + b.poin.join(' '));
+      return kata.every(function (k) { return t.indexOf(k) >= 0; });
+    });
+    $('jumlahPs').textContent = kata.length ? cocok.length + ' dari ' + bank.length + ' PS cocok' : bank.length + ' PS';
+    $('daftarPs').innerHTML = cocok.map(function (b) {
+      return '<details class="mirip" data-no="' + b.no + '"><summary><span class="no">PS ' + b.no + '</span><span>' + sorot(b.masalah, kata) + tagUntuk(b.untuk) +
+        '</span></summary><div class="isi">' + (b.poin.length ? '<ol>' + b.poin.map(function (p) { return '<li>' + sorot(p, kata) + '</li>'; }).join('') + '</ol>'
+          : daftarPoin([])) + '</div></details>';
+    }).join('') || '<div class="kosong">Tidak ada PS dengan kata itu. Coba kata lain, atau pakai tab "Tanya Masalah".</div>';
+  }
+  var jedaSaring;
+  $('saring').addEventListener('input', function () { clearTimeout(jedaSaring); jedaSaring = setTimeout(gambarDaftar, 150); });
+  $('daftarPs').addEventListener('toggle', function (ev) {
+    var d = ev.target;
+    if (!d.open || !sesi) return;
+    var no = d.getAttribute('data-no');
+    if (!no || sudahDilihat[no]) return;
+    sudahDilihat[no] = 1;
+    kirim(denganSesi({ aksi: 'lihat', no: Number(no) })).then(cekDitolak).catch(function () {});
+  }, true);
+
+  /* ---------- pasang di layar HP ---------- */
+  var ajakan = null;
+  var berdiri = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function bolehAjak() { try { return !localStorage.getItem('ps_tutup_pasang'); } catch (e) { return true; } }
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault();
+    ajakan = ev;
+    if (!berdiri && bolehAjak()) $('ajakPasang').hidden = false;
+  });
+  if (ios && !berdiri && bolehAjak()) {
+    $('teksPasang').innerHTML = 'Pasang di layar HP: tekan tombol <b>Bagikan</b> (kotak panah) lalu <b>Tambah ke Layar Utama</b>.';
+    $('tombolPasang').hidden = true;
+    $('ajakPasang').hidden = false;
+  }
+  $('tombolPasang').addEventListener('click', function () {
+    if (!ajakan) return;
+    ajakan.prompt();
+    ajakan.userChoice.then(function () { ajakan = null; $('ajakPasang').hidden = true; });
+  });
+  $('tutupPasang').addEventListener('click', function () {
+    $('ajakPasang').hidden = true;
+    try { localStorage.setItem('ps_tutup_pasang', '1'); } catch (e) {}
+  });
+  window.addEventListener('appinstalled', function () { $('ajakPasang').hidden = true; });
+  if ('serviceWorker' in navigator && !MODE_UJI && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+
+  /* ---------- mulai ---------- */
+  try { sesi = JSON.parse(localStorage.getItem(KUNCI) || 'null'); } catch (e) { sesi = null; }
+  if (sesi && sesi.id && sesi.pin) {
+    tampilUtama();
+    // cek status terbaru tiap app dibuka: ID dinonaktifkan -> langsung keluar
+    kirim(denganSesi({ aksi: 'masuk' })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (r.ok) {
+        sesi.nama = r.nama; sesi.area = r.area;
+        try { localStorage.setItem(KUNCI, JSON.stringify(sesi)); } catch (e) {}
+        tampilUtama();
+        muatBank();
+      }
+    }).catch(function () {});
+  } else {
+    sesi = null;
+    tampilMasuk('');
+  }
+})();
+</script>
+</body>
+</html>
