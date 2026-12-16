@@ -37,6 +37,15 @@
   .pesan { margin-top:14px; padding:11px 13px; border-radius:9px; font-size:14.5px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
   .pesan.info { background:#eef4ff; border-color:#c7d7f5; color:#1e3a8a; }
   .kecil { font-size:13px; color:var(--abu); margin-top:18px; text-align:center; }
+  input.kode { text-transform:uppercase; letter-spacing:3px; font-weight:700; text-align:center; font-size:20px; }
+  .sambut { background:#fff; border:1px solid var(--garis); border-radius:14px; padding:16px; font-size:15.5px; }
+  .sambut b.nm { display:block; font-size:19px; color:var(--navy); margin:2px 0; }
+  .langkah { margin:12px 0 0; padding-left:22px; font-size:15px; }
+  .langkah li { margin-bottom:8px; }
+  .kodebesar { margin:12px 0 4px; text-align:center; font-size:28px; font-weight:800; letter-spacing:4px; color:var(--navy);
+               background:#fff; border:2px dashed var(--emas); border-radius:12px; padding:10px; user-select:all; }
+  .tombol.kedua { background:#fff; color:var(--navy); border:1.5px solid var(--navy); margin-top:12px; }
+  .garis-atau { text-align:center; color:var(--abu); font-size:13px; margin:22px 0 0; }
 
   /* ---------- utama ---------- */
   header.kepala { background:var(--navy); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 0; position:sticky; top:0; z-index:5;
@@ -104,15 +113,38 @@
   <div class="logo">PS</div>
   <h1>PS Sales SKN</h1>
   <p class="sub">Problem Solving: tulis masalah di lapangan, dapat solusinya dari materi training.</p>
-  <form id="formMasuk" autocomplete="on">
-    <label class="lbl" for="masukId">ID Sales</label>
-    <input class="isian" id="masukId" name="username" autocapitalize="characters" autocomplete="username" placeholder="contoh: PS001" required>
-    <label class="lbl" for="masukPin">PIN</label>
-    <input class="isian" id="masukPin" name="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="4 angka" required>
-    <button class="tombol" id="tombolMasuk" type="submit">Masuk</button>
+  <!-- dibuka dari link aktivasi -->
+  <div id="blokLink" hidden>
+    <div class="sambut" id="sambut"><div class="memuat" style="padding:0"><div class="putar"></div><span>Memeriksa link...</span></div></div>
+    <button class="tombol" id="tombolAktifkan" type="button" hidden>Aktifkan di HP ini</button>
+    <!-- iPhone di Safari: pasang ikon dulu, aktivasi dari ikon -->
+    <div id="blokIos" hidden>
+      <ol class="langkah">
+        <li>Tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas) di bawah layar.</li>
+        <li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li>
+        <li>Buka ikon <b>PS Sales</b> di layar HP, lalu ketik kode ini:</li>
+      </ol>
+      <div class="kodebesar" id="kodeIos"></div>
+      <p class="kecil" style="margin-top:6px">Kode hanya bisa dipakai sekali, di HP ini.</p>
+      <button class="tombol kedua" id="tombolSafari" type="button">Pakai di Safari saja (tanpa ikon)</button>
+    </div>
+    <!-- terbuka di dalam aplikasi lain (Facebook, Instagram, dll) -->
+    <div id="blokWebview" hidden>
+      <div class="pesan info">Link ini terbuka di dalam aplikasi lain, jadi tidak bisa tersimpan di HP. Buka di <b>Chrome</b> dulu.</div>
+      <a class="tombol" id="bukaChrome" style="display:block;text-align:center;text-decoration:none" href="#">Buka di Chrome</a>
+      <p class="kecil">Kalau tombol tidak jalan: tekan titik tiga di pojok kanan atas, pilih <b>Buka di Chrome / Buka di browser</b>.</p>
+    </div>
+  </div>
+
+  <!-- ketik kode aktivasi (iPhone dari ikon, atau tidak punya link) -->
+  <form id="formKode" autocomplete="off" hidden>
+    <p class="garis-atau" id="judulKode" hidden>atau ketik kode aktivasi</p>
+    <label class="lbl" for="isiKode">Kode aktivasi</label>
+    <input class="isian kode" id="isiKode" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXX-XXXX" inputmode="text">
+    <button class="tombol" id="tombolKode" type="submit">Aktifkan</button>
   </form>
   <div class="pesan" id="pesanMasuk" hidden></div>
-  <p class="kecil">Belum punya ID / lupa PIN? Hubungi HRD.</p>
+  <p class="kecil" id="catatanMasuk">Belum punya link aktivasi? Minta ke HRD lewat WA.</p>
 </section>
 
 <!-- ================= UTAMA ================= -->
@@ -121,7 +153,6 @@
     <div class="baris">
       <div class="mini">PS</div>
       <div class="nama"><b id="namaSales">-</b><span id="areaSales"></span></div>
-      <button class="keluar" id="tombolKeluar" type="button">Keluar</button>
     </div>
     <nav class="tab">
       <button type="button" data-tab="tanya" class="aktif">Tanya Masalah</button>
@@ -169,7 +200,9 @@
   // URL web app Apps Script (Deploy > Manage deployments). Untuk uji lokal: index.html?api=uji
   var API_ASLI = 'https://script.google.com/macros/s/AKfycbxoPrOsTIjzw_9AMbmEfhYiRW3kjwZ6Hm0aw_atMLNK5fETH6V64SDHzTQm8WE6QL3iWQ/exec';
   var MODE_UJI = new URLSearchParams(location.search).get('api') === 'uji';
-  var KUNCI = 'ps_sales_sesi';
+  var SIMPAN = 'ps_sales_hp';         // { kunci, id, nama, area } -- kunci rahasia HP ini
+  var TUNDA = 'ps_sales_tunda';       // { kode, kunci } aktivasi yang jawabannya belum diterima
+  try { localStorage.removeItem('ps_sales_sesi'); } catch (e) {}   // sisa versi ID + PIN
 
   var $ = function (id) { return document.getElementById(id); };
   var sesi = null;
@@ -189,15 +222,34 @@
       return r.json();
     }).finally(function () { if (t) clearTimeout(t); });
   }
-  function denganSesi(o) { o.id = sesi.id; o.pin = sesi.pin; return o; }
+  function denganSesi(o) { o.kunci = sesi.kunci; return o; }
 
-  /** ID dinonaktifkan / PIN diganti -> keluarkan dari app. */
+  /** Dinonaktifkan HRD / HP di-reset -> keluarkan dari app. */
   function cekDitolak(r) {
-    if (r && !r.ok && /^(NONAKTIF|TIDAK_ADA|PIN|TERKUNCI)$/.test(r.kode || '')) {
-      keluar(r.pesan);
+    if (r && !r.ok && /^(NONAKTIF|BELUM_AKTIF)$/.test(r.kode || '')) {
+      // NONAKTIF: kunci HP tetap disimpan (kalau HRD mengaktifkan lagi, langsung bisa). BELUM_AKTIF: kunci sudah mati -> dibuang.
+      keluar(r.pesan, r.kode === 'NONAKTIF');
       return true;
     }
     return false;
+  }
+
+  /* ---------- kunci HP & kode ---------- */
+  function buatKunci() {
+    var b = new Uint8Array(24);
+    (window.crypto || window.msCrypto).getRandomValues(b);
+    var s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');   // 32 huruf
+  }
+  function normalKode(k) { return String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function tampilKode(k) { k = normalKode(k); return k.length === 8 ? k.slice(0, 4) + '-' + k.slice(4) : k; }
+  function baca(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function tulis(k, v) { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} }
+  function namaPerangkat() {
+    var u = navigator.userAgent;
+    var os = /iphone/i.test(u) ? 'iPhone' : /ipad/i.test(u) ? 'iPad' : /android/i.test(u) ? 'Android' : /windows/i.test(u) ? 'Windows' : /mac os/i.test(u) ? 'Mac' : 'HP';
+    return os + (berdiri ? ' (ikon)' : ' browser');
   }
 
   /* ---------- tampilan ---------- */
@@ -214,13 +266,22 @@
     return u === 'ASM' ? ' <span class="tag">sudut pandang leader</span>' : '';
   }
 
-  function tampilMasuk(pesan, info) {
-    $('layarUtama').hidden = true;
-    $('layarMasuk').hidden = false;
+  function pesanMasuk(pesan, info) {
     var p = $('pesanMasuk');
     p.hidden = !pesan;
     p.className = 'pesan' + (info ? ' info' : '');
     p.textContent = pesan || '';
+  }
+  /** Layar masuk tanpa link: kotak ketik kode. */
+  function tampilMasuk(pesan, info) {
+    $('layarUtama').hidden = true;
+    $('layarMasuk').hidden = false;
+    $('blokLink').hidden = true;
+    $('formKode').hidden = false;
+    $('judulKode').hidden = true;
+    $('catatanMasuk').hidden = false;
+    $('catatanMasuk').textContent = 'Belum punya link aktivasi? Minta ke HRD lewat WA.';
+    pesanMasuk(pesan, info);
   }
   function tampilUtama() {
     $('layarMasuk').hidden = true;
@@ -229,37 +290,96 @@
     $('areaSales').textContent = [sesi.id, sesi.area].filter(Boolean).join(' · ');
   }
 
-  function keluar(pesan) {
+  function keluar(pesan, simpanKunci) {
     sesi = null; bank = null; sudahDilihat = {};
-    try { localStorage.removeItem(KUNCI); } catch (e) {}
+    if (!simpanKunci) tulis(SIMPAN, null);
     $('hasil').innerHTML = '';
     $('daftarPs').innerHTML = '';
-    $('masukPin').value = '';
-    tampilMasuk(pesan || '', !pesan);
+    if (kodeLink && !simpanKunci) mulaiLink(kodeLink, pesan);
+    else if (simpanKunci) {
+      tampilMasuk(pesan);
+      $('formKode').hidden = true;
+      $('catatanMasuk').textContent = 'Kalau sudah diaktifkan lagi oleh HRD, tutup lalu buka lagi app ini.';
+    } else tampilMasuk(pesan || '', !pesan);
   }
 
-  /* ---------- login ---------- */
-  $('formMasuk').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var id = $('masukId').value.trim().toUpperCase(), pin = $('masukPin').value.trim();
-    if (!id || !pin) return;
-    var b = $('tombolMasuk');
-    b.disabled = true; b.textContent = 'Memeriksa...';
-    $('pesanMasuk').hidden = true;
-    kirim({ aksi: 'masuk', id: id, pin: pin }).then(function (r) {
-      if (!r.ok) { tampilMasuk(r.pesan || 'Gagal masuk.'); return; }
-      sesi = { id: r.id, pin: pin, nama: r.nama, area: r.area };
-      try { localStorage.setItem(KUNCI, JSON.stringify(sesi)); } catch (e) {}
+  /* ---------- aktivasi ---------- */
+  var kodeLink = '';     // kode dari link ?a= (sudah dihapus dari alamat)
+  var dalamApp = /; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok|musical_ly/i.test(navigator.userAgent);
+
+  function mulaiLink(kode, pesan) {
+    $('layarUtama').hidden = true;
+    $('layarMasuk').hidden = false;
+    $('blokLink').hidden = false;
+    $('formKode').hidden = true;
+    $('catatanMasuk').hidden = true;
+    $('tombolAktifkan').hidden = true;
+    $('blokIos').hidden = true;
+    $('blokWebview').hidden = true;
+    pesanMasuk(pesan || '');
+    if (dalamApp && /android/i.test(navigator.userAgent)) {
+      $('sambut').innerHTML = 'Link aktivasi PS Sales.';
+      $('bukaChrome').href = 'intent://' + location.host + location.pathname + '?a=' + kode + '#Intent;scheme=https;package=com.android.chrome;end';
+      $('blokWebview').hidden = false;
+      return;
+    }
+    kirim({ aksi: 'cekLink', kode: kode }).then(function (r) {
+      if (!r.ok) {
+        $('sambut').innerHTML = '<b class="nm">Link tidak bisa dipakai</b>' + esc(r.pesan || '');
+        $('formKode').hidden = false; $('judulKode').hidden = false; $('catatanMasuk').hidden = false;
+        return;
+      }
+      $('sambut').innerHTML = 'Halo,<b class="nm">' + esc(r.nama) + '</b>' + esc(r.area || '') +
+        '<div style="margin-top:10px;color:#374151;font-size:14.5px">Link ini hanya bisa dipakai <b>sekali</b>, di <b>satu HP</b>. Setelah aktif, cukup buka app tanpa ID / PIN.</div>';
+      if (ios && !berdiri) {
+        $('kodeIos').textContent = tampilKode(kode);
+        $('blokIos').hidden = false;
+      } else {
+        $('tombolAktifkan').hidden = false;
+      }
+    }).catch(function () {
+      $('sambut').innerHTML = '<b class="nm">Tidak tersambung</b>Cek sinyal / internet, lalu buka lagi link dari HRD.';
+    });
+  }
+
+  function aktifkan(kode, tombol) {
+    kode = normalKode(kode);
+    if (kode.length !== 8) { pesanMasuk('Kode aktivasi 8 huruf/angka, contoh: K7XQ-2M9P.'); return; }
+    var t = baca(TUNDA);
+    var kunci = t && t.kode === kode && t.kunci ? t.kunci : buatKunci();
+    tulis(TUNDA, { kode: kode, kunci: kunci });   // disimpan dulu: kalau jawaban putus, ulangi dengan kunci yang sama
+    var teks = tombol ? tombol.textContent : '';
+    if (tombol) { tombol.disabled = true; tombol.textContent = 'Mengaktifkan...'; }
+    pesanMasuk('');
+    kirim({ aksi: 'aktivasi', kode: kode, kunci: kunci, perangkat: namaPerangkat() }).then(function (r) {
+      if (!r.ok) {
+        if (r.kode === 'LINK_MATI' || r.kode === 'NONAKTIF') tulis(TUNDA, null);
+        pesanMasuk(r.pesan || 'Gagal mengaktifkan.');
+        return;
+      }
+      tulis(TUNDA, null);
+      sesi = { kunci: kunci, id: r.id, nama: r.nama, area: r.area };
+      tulis(SIMPAN, sesi);
+      kodeLink = '';
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
       tampilUtama();
       muatBank();
-      setTimeout(function () { $('isiTanya').focus(); }, 50);
+      if (!berdiri && bolehAjak() && (ajakan || ios)) $('ajakPasang').hidden = false;
     }).catch(function () {
-      tampilMasuk('Tidak tersambung ke server. Cek sinyal / internet lalu coba lagi.');
-    }).then(function () { b.disabled = false; b.textContent = 'Masuk'; });
-  });
+      pesanMasuk('Tidak tersambung ke server. Cek sinyal / internet lalu tekan lagi.');
+    }).then(function () { if (tombol) { tombol.disabled = false; tombol.textContent = teks; } });
+  }
 
-  $('tombolKeluar').addEventListener('click', function () {
-    if (confirm('Keluar dari PS Sales?')) keluar();
+  $('tombolAktifkan').addEventListener('click', function () { aktifkan(kodeLink, this); });
+  $('tombolSafari').addEventListener('click', function () { aktifkan(kodeLink, this); });
+  $('formKode').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    aktifkan($('isiKode').value, $('tombolKode'));
+  });
+  $('isiKode').addEventListener('input', function () {
+    var k = normalKode(this.value).slice(0, 8);
+    var baru = k.length > 4 ? k.slice(0, 4) + '-' + k.slice(4) : k;
+    if (this.value !== baru) this.value = baru;
   });
 
   /* ---------- tab ---------- */
@@ -418,22 +538,35 @@
   }
 
   /* ---------- mulai ---------- */
-  try { sesi = JSON.parse(localStorage.getItem(KUNCI) || 'null'); } catch (e) { sesi = null; }
-  if (sesi && sesi.id && sesi.pin) {
+  var q = new URLSearchParams(location.search);
+  kodeLink = normalKode(q.get('a'));
+  if (q.has('a')) {
+    // kode dibuang dari alamat (tidak ikut tersimpan di riwayat / ikon layar HP)
+    q.delete('a');
+    try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '')); } catch (e) {}
+  }
+  sesi = baca(SIMPAN);
+  if (sesi && sesi.kunci) {
     tampilUtama();
-    // cek status terbaru tiap app dibuka: ID dinonaktifkan -> langsung keluar
+    // cek status terbaru tiap app dibuka: dinonaktifkan / di-reset -> langsung keluar
     kirim(denganSesi({ aksi: 'masuk' })).then(function (r) {
       if (cekDitolak(r)) return;
       if (r.ok) {
-        sesi.nama = r.nama; sesi.area = r.area;
-        try { localStorage.setItem(KUNCI, JSON.stringify(sesi)); } catch (e) {}
+        sesi.nama = r.nama; sesi.area = r.area; sesi.id = r.id;
+        tulis(SIMPAN, sesi);
+        kodeLink = '';
         tampilUtama();
         muatBank();
       }
     }).catch(function () {});
   } else {
     sesi = null;
-    tampilMasuk('');
+    if (kodeLink) mulaiLink(kodeLink);
+    else {
+      var t = baca(TUNDA);
+      if (t && t.kode) $('isiKode').value = tampilKode(t.kode);
+      tampilMasuk('');
+    }
   }
 })();
 </script>

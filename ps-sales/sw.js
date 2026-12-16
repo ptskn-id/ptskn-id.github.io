@@ -1,6 +1,6 @@
 // PS Sales SKN - service worker: app bisa dipasang & tampilan tetap terbuka saat sinyal lemah.
 // Isi PS & jawaban TIDAK disimpan di sini (selalu dari server, supaya ID nonaktif langsung terblokir).
-var VERSI = 'ps-sales-v1';
+var VERSI = 'ps-sales-v2';
 var BERKAS = ['./', 'index.html', 'manifest.json', 'ikon-192.png', 'ikon-512.png', 'ikon-180.png'];
 
 self.addEventListener('install', function (e) {
