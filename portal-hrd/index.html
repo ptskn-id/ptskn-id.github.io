@@ -340,6 +340,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]uji=1/.test(loc
       <div class="nav-judul">Menu</div>
       <button data-t="beranda" class="aktif"><span data-ic="rumah"></span><span class="lbl">Beranda</span></button>
       <button data-t="kelengkapan"><span data-ic="users"></span><span class="lbl">Data Karyawan</span></button>
+      <button data-t="idcard"><span data-ic="kartu"></span><span class="lbl">ID Card</span></button>
       <button data-t="cocok"><span data-ic="tautan"></span><span class="lbl">Cocokkan Nama</span><span id="lencanaCocok"></span></button>
       <button data-t="aplikasi"><span data-ic="kisi"></span><span class="lbl">Aplikasi HRD</span></button>
     </nav>
@@ -372,8 +373,7 @@ var APLIKASI = [
   { g: 'Kehadiran', t: 'Laporan HRD & Absensi Harian', d: 'Input absensi harian (DingTalk + tim lapangan), rekap mingguan, laporan ke owner, unduh data Tutup Buku.', u: 'https://script.google.com/macros/s/AKfycbxM3Jd7wgIeYn9dObbYi6EcqTFXlSwK8UOkjDZQIu1RcImSDfXkgEnXfSdVomCaxKEGKg/exec' },
   { g: 'Kehadiran', t: 'Tutup Buku Absensi', d: 'Hitung potongan telat & uang absen per periode 15-14.', u: 'https://claude.ai/artifact/VEBffJ8w5jsM1e9L2XXcnh' },
   { g: 'Cuti', t: 'APP CUTI SKN', d: 'Cek sisa cuti, ajukan cuti, ACC leader. ACC HR di tab PENGAJUAN CUTI.', u: 'https://script.google.com/macros/s/AKfycbzUum_xvx64hBEdeUeLTNfJzhDyBwsY45yZXl6-6L6DSfJU86v6Dn5zeU7j228XhRST/exec' },
-  { g: 'BPJS', t: 'BPJS Kesehatan (SKN + RBN)', d: 'Buat laporan bulanan BPJS Kesehatan dari file iuran.', u: 'https://ptskn-id.github.io/bpjs-kesehatan/' },
-  { g: 'Lainnya', t: 'Smart Name Tag', d: 'Kartu nama digital karyawan.', u: 'https://ptskn-id.github.io/kartu/' }
+  { g: 'BPJS', t: 'BPJS Kesehatan (SKN + RBN)', d: 'Buat laporan bulanan BPJS Kesehatan dari file iuran.', u: 'https://ptskn-id.github.io/bpjs-kesehatan/' }
 ];
 
 /* ===== IKON (garis) ===== */
@@ -403,7 +403,7 @@ function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
 function pasangIkon(akar) {
   Array.prototype.forEach.call((akar || document).querySelectorAll('[data-ic]'), function (el) { el.outerHTML = ic(el.getAttribute('data-ic')); });
 }
-var IKON_GRUP = { 'Data karyawan': 'users', 'Kehadiran': 'jam', 'Cuti': 'kalender', 'BPJS': 'perisai', 'Lainnya': 'kartu' };
+var IKON_GRUP = { 'Data karyawan': 'users', 'Kehadiran': 'jam', 'Cuti': 'kalender', 'BPJS': 'perisai', 'ID card': 'kartu', 'Lainnya': 'kisi' };
 
 /* ===== PENGHUBUNG SERVER ===== */
 function kirim(aksi, data) {
@@ -432,6 +432,7 @@ var LABEL = { lengkap: 'Lengkap', kurang: 'Belum lengkap', belum: 'Belum isi' };
 var JUDUL = {
   beranda: ['Beranda', 'Ringkasan kelengkapan data karyawan dan cuti'],
   kelengkapan: ['Data Karyawan', 'Status pengisian Database Karyawan per orang, dari daftar RAW DATA'],
+  idcard: ['ID Card', 'Karyawan aktif di RAW DATA yang sudah dan belum punya ID card digital'],
   cocok: ['Cocokkan Nama', 'Isian Database Karyawan yang belum terpasang ke nama di RAW DATA'],
   aplikasi: ['Aplikasi HRD', 'Semua aplikasi dan Sheet HRD di satu tempat']
 };
@@ -504,6 +505,7 @@ function gambar() {
   if (!D) return;
   if (tabAktif === 'beranda') $('isi').innerHTML = htmlBeranda();
   else if (tabAktif === 'kelengkapan') { $('isi').innerHTML = htmlKelengkapan(); pasangSaringan(); gambarTabel(); }
+  else if (tabAktif === 'idcard') { $('isi').innerHTML = htmlIdcard(); if (D.kartu && !D.kartu.galat) { pasangSaringanKartu(); gambarTabelKartu(); } }
   else if (tabAktif === 'cocok') $('isi').innerHTML = htmlCocok();
 }
 
@@ -547,6 +549,16 @@ function htmlBeranda() {
   }
   if (cutiUrl) h += '<a class="btn" style="width:100%;margin-top:8px" href="' + esc(cutiUrl) + '" target="_blank" rel="noopener">Buka APP CUTI ' + ic('keluarPanah') + '</a>';
   h += '</div></div>';
+
+  if (D.kartu && D.kartu.ringkas) {
+    var rk = D.kartu.ringkas;
+    h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak merah">' + ic('kartu') + '</div><div><h2>ID card digital</h2><p><b>' + ribu(rk.punya) + '</b> dari ' + ribu(rk.total) + ' karyawan aktif sudah punya ID card &middot; ' + ribu(rk.belum) + ' belum</p></div>' +
+      '<div class="kanan"><button class="btn kecil" onclick="pilihTab(\'idcard\')">Lihat ID card ' + ic('panah') + '</button></div></div>' +
+      barKartu(rk.punya, rk.nonaktif, rk.belum) +
+      '<div class="ringkas-saring" style="margin:12px 0 0"><span class="pil"><span class="titik baik"></span>Sudah punya <b>' + rk.punya + '</b></span>' +
+      '<span class="pil"><span class="titik waspada"></span>Kartu nonaktif <b>' + rk.nonaktif + '</b></span>' +
+      '<span class="pil"><span class="titik kritis"></span>Belum punya <b>' + rk.belum + '</b></span></div></div>';
+  }
 
   h += '<div class="kartu"><div class="kartu-kepala"><div><h2>Per divisi</h2><p>Klik nama divisi untuk melihat daftar orangnya</p></div></div>' +
     '<div class="bungkus"><table><thead><tr><th>Divisi</th><th class="n">Aktif</th><th class="n">Lengkap</th><th class="n opsional">Belum lengkap</th><th class="n opsional">Belum isi</th><th style="width:34%">Progres</th></tr></thead><tbody>';
@@ -640,6 +652,94 @@ function salinWa() {
 }
 function tampilTeks(t) {
   $('pesanSalin').innerHTML = pesan('info', 'Salin teks di bawah ini lalu tempel di grup WA:') + '<textarea class="salin">' + esc(t) + '</textarea>';
+}
+
+/* ===== ID CARD ===== */
+var saringKartu = { status: '', divisi: '', cari: '' };
+var LABEL_KARTU = { punya: 'Sudah punya', nonaktif: 'Kartu nonaktif', belum: 'Belum punya' };
+function stKartu(x) { return !x.kartu ? 'belum' : (x.kartu.aktif ? 'punya' : 'nonaktif'); }
+function linkSheetKartu() { return ((D.tautan || []).filter(function (a) { return a.g === 'ID card'; })[0] || {}).u; }
+function htmlIdcard() {
+  var K = D.kartu, h = '';
+  if (!K) return pesan('awas', 'Server belum mengirim data ID card. Muat ulang halaman ini.');
+  if (K.galat) return pesan('salah', esc(K.galat));
+  var r = K.ringkas, sh = linkSheetKartu();
+  var tombolSheet = sh ? '<a class="btn kecil" href="' + esc(sh) + '" target="_blank" rel="noopener">Buka Sheet ID card ' + ic('keluarPanah') + '</a>' : '';
+  var aktifLepas = K.lepas.filter(function (c) { return c.aktif; });
+  if (aktifLepas.length) h += pesan('awas', '<b>' + aktifLepas.length + ' ID card AKTIF milik orang yang tidak ada di RAW DATA</b> (' + esc(aktifLepas.map(function (c) { return c.nama; }).join(', ')) + '). Kalau sudah resign, ubah STATUS-nya jadi NONAKTIF di Sheet supaya kartunya mati. Kalau memang tidak tercatat di RAW DATA (misalnya direksi), biarkan saja.', tombolSheet);
+
+  h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak merah">' + ic('kartu') + '</div><div><h2>Kepemilikan ID card digital</h2><p>Dibanding ' + ribu(r.total) + ' karyawan aktif di RAW DATA &middot; ' + ribu(K.jumlahKartu) + ' kartu terdaftar di Sheet</p></div>' +
+    (tombolSheet ? '<div class="kanan">' + tombolSheet + '</div>' : '') + '</div>' +
+    '<div class="hero-baris"><div class="hero-angka">' + persen(r.punya, r.total) + '<small>%</small></div>' +
+    '<div class="hero-ket"><b>' + ribu(r.punya) + '</b> dari ' + ribu(r.total) + ' karyawan<br>sudah punya ID card aktif</div></div>' +
+    barKartu(r.punya, r.nonaktif, r.belum) +
+    '<div class="status-3">' + kotakKartu('baik', 'punya', r.punya, r.total) + kotakKartu('waspada', 'nonaktif', r.nonaktif, r.total) + kotakKartu('kritis', 'belum', r.belum, r.total) + '</div></div>';
+
+  var k = D.karyawan;
+  h += '<div class="kartu" id="daftarKartu"><div class="alat">' +
+    '<div class="cari">' + ic('cari') + '<input id="kCari" placeholder="Cari nama karyawan..." value="' + esc(saringKartu.cari) + '"></div>' +
+    '<select id="kStatus"><option value="">Semua</option>' + ['belum', 'punya', 'nonaktif'].map(function (s) { return '<option value="' + s + '"' + (s === saringKartu.status ? ' selected' : '') + '>' + LABEL_KARTU[s] + '</option>'; }).join('') + '</select>' +
+    '<select id="kDivisi">' + opsi(uniq(k.map(function (x) { return x.divisi; })), saringKartu.divisi, 'Semua divisi') + '</select>' +
+    '</div><div class="ringkas-saring" id="kJumlah"></div>' +
+    '<div class="bungkus"><table><thead><tr><th>Karyawan</th><th class="opsional">Divisi / wilayah</th><th>ID card</th><th class="n">Kartu</th></tr></thead><tbody id="kTabel"></tbody></table></div></div>';
+
+  if (K.lepas.length) {
+    h += '<div class="kartu"><div class="kartu-kepala"><div><h2>ID card tanpa karyawan di RAW DATA (' + K.lepas.length + ')</h2><p>Bisa karena sudah resign, belum masuk RAW DATA, atau ejaan nama di Sheet ID card beda dengan RAW DATA.</p></div></div>';
+    K.lepas.forEach(function (c) {
+      h += '<div class="item"><div class="judul">' + esc(c.nama) + ' <span class="st ' + (c.aktif ? 'lengkap' : 'belum') + '" style="margin-left:6px">' + (c.aktif ? 'AKTIF' : 'NONAKTIF') + '</span></div>' +
+        '<div class="sub">' + esc(c.jabatan || '-') + ' &middot; ' + esc(c.ket) + '</div>' +
+        '<div class="saran"><a class="tautan-btn" href="' + esc(D.urlKartu + encodeURIComponent(c.id)) + '" target="_blank" rel="noopener">Lihat kartu ' + ic('keluarPanah') + '</a></div></div>';
+    });
+    h += '</div>';
+  }
+  return h;
+}
+function barKartu(p, n, b) {
+  var t = p + n + b; if (!t) return '<div class="seg-kosong"></div>';
+  var judul = 'Sudah punya ' + p + ' · Kartu nonaktif ' + n + ' · Belum punya ' + b;
+  function s(v, c) { return v ? '<i class="' + c + '" style="flex:' + v + ' 1 0"></i>' : ''; }
+  return '<div class="seg" title="' + esc(judul) + '" role="img" aria-label="' + esc(judul) + '">' + s(p, 's-baik') + s(n, 's-waspada') + s(b, 's-kritis') + '</div>';
+}
+function kotakKartu(kelas, st, nilai, total) {
+  return '<div class="st-kotak"><div class="atas"><span class="titik ' + kelas + '"></span>' + LABEL_KARTU[st] + '</div>' +
+    '<div class="nilai">' + ribu(nilai) + '<small>' + persen(nilai, total) + '%</small></div>' +
+    '<button class="tautan-btn" onclick="lihatKartu(\'' + st + '\')">Lihat daftar ' + ic('panah') + '</button></div>';
+}
+function lihatKartu(st) {
+  saringKartu = { status: st, divisi: '', cari: '' };
+  $('kStatus').value = st; $('kDivisi').value = ''; $('kCari').value = '';
+  gambarTabelKartu();
+  $('daftarKartu').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function pasangSaringanKartu() {
+  [['kCari', 'cari', 'input'], ['kStatus', 'status', 'change'], ['kDivisi', 'divisi', 'change']].forEach(function (a) {
+    $(a[0]).addEventListener(a[2], function () { saringKartu[a[1]] = this.value; gambarTabelKartu(); });
+  });
+}
+function gambarTabelKartu() {
+  var c = saringKartu.cari.toUpperCase().trim(), urut = { belum: 0, nonaktif: 1, punya: 2 };
+  var daftar = D.karyawan.filter(function (x) {
+    return (!saringKartu.status || stKartu(x) === saringKartu.status) && (!saringKartu.divisi || x.divisi === saringKartu.divisi) &&
+      (!c || x.nama.toUpperCase().indexOf(c) >= 0);
+  }).sort(function (a, b) { return urut[stKartu(a)] - urut[stKartu(b)] || a.divisi.localeCompare(b.divisi) || a.nama.localeCompare(b.nama); });
+  var hit = { belum: 0, nonaktif: 0, punya: 0 };
+  daftar.forEach(function (x) { hit[stKartu(x)]++; });
+  $('kJumlah').innerHTML = '<span class="pil"><b>' + ribu(daftar.length) + '</b> orang</span>' +
+    '<span class="pil"><span class="titik kritis"></span>Belum punya <b>' + hit.belum + '</b></span>' +
+    '<span class="pil"><span class="titik waspada"></span>Kartu nonaktif <b>' + hit.nonaktif + '</b></span>' +
+    '<span class="pil"><span class="titik baik"></span>Sudah punya <b>' + hit.punya + '</b></span>';
+  var kelas = { punya: 'lengkap', nonaktif: 'kurang', belum: 'belum' };
+  $('kTabel').innerHTML = daftar.length ? daftar.map(function (x) {
+    var st = stKartu(x), info = '';
+    if (x.kartu && x.kartu.namaKartu) info += '<div class="info-kecil">Di Sheet ID card tertulis <b>' + esc(x.kartu.namaKartu) + '</b></div>';
+    if (st === 'nonaktif') info += '<div class="info-kecil awas">Masih ada di RAW DATA, tapi kartunya NONAKTIF. Kalau masih bekerja, ubah STATUS jadi AKTIF di Sheet.</div>';
+    if (x.kartu && x.kartu.aktif && !x.kartu.foto) info += '<div class="info-kecil">Foto belum dipasang di kartu.</div>';
+    return '<tr><td><div class="orang"><div class="ava">' + esc(inisial(x.nama)) + '</div><div><div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc(x.posisi) + '</div>' +
+      '<div class="sub hp-saja">' + esc(x.divisi) + (x.wilayah ? ' · ' + esc(x.wilayah) : '') + '</div>' + info + '</div></div></td>' +
+      '<td class="opsional"><div>' + esc(x.divisi) + '</div><div class="sub">' + esc(x.wilayah) + '</div></td>' +
+      '<td><span class="st ' + kelas[st] + '">' + LABEL_KARTU[st] + '</span></td>' +
+      '<td class="n">' + (x.kartu ? '<a class="tautan-btn" href="' + esc(D.urlKartu + encodeURIComponent(x.kartu.id)) + '" target="_blank" rel="noopener">Buka ' + ic('keluarPanah') + '</a>' : '<span class="redup-3">-</span>') + '</td></tr>';
+  }).join('') : '<tr><td colspan="4"><div class="kosong"><h3>Tidak ada yang cocok</h3><div class="redup">Coba ubah saringan atau kata pencarian.</div></div></td></tr>';
 }
 
 /* ===== COCOKKAN NAMA ===== */
