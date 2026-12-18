@@ -1051,8 +1051,9 @@ function htmlFormTambah() {
     sel('tJk', 'Jenis kelamin', ['', 'L', 'P'], ['-', 'Laki-laki (L)', 'Perempuan (P)']) + sel('tAgama', 'Agama', [''].concat(AGAMA_OPS)) +
     inp('tLahir', 'Tanggal lahir', 0, 'date') + inp('tKtp', 'No KTP (NIK)', 0, 'text', null, '16 angka', 'numeric') +
     inp('tNpwp', 'NPWP', 0, 'text', null, 'Kosongkan kalau tidak ada') + sel('tPtkp', 'Status (PTKP)', [''].concat(PTKP_OPS)) +
-    inp('tGaji', 'Gaji', 0, 'text', null, 'Angka, mis. 4000000', 'numeric') + inp('tTunj', 'Tunjangan', 0, 'text', null, null, 'numeric') + '</div>';
-  h += '<div id="hasilTambah" style="margin-top:16px"></div><div class="aksi-form"><span class="redup-3">' + ic('gembok') + 'No KTP &amp; gaji hanya ditulis ke Sheet, tidak pernah ditampilkan di portal.</span>' +
+    inp('tGaji', 'Gaji', 0, 'text', null, 'Untuk data IN/OUT. Angka, mis. 4000000', 'numeric') + inp('tTunj', 'Tunjangan', 0, 'text', null, null, 'numeric') +
+    inp('tGajiBpjs', 'Gaji pendaftaran BPJS', 0, 'text', null, 'Masuk ke REKAP kolom GAJI UNTUK PENDAFTARAN BPJS', 'numeric') + '</div>';
+  h += '<div id="hasilTambah" style="margin-top:16px"></div><div class="aksi-form"><span class="redup-3">' + ic('gembok') + 'No KTP &amp; gaji IN/OUT hanya ditulis ke Sheet, tidak pernah ditampilkan di portal.</span>' +
     '<button class="btn" onclick="tutupFormTambah()">Batal</button><button class="btn utama" id="tbTambah" onclick="simpanTambah()">' + ic('centang') + 'Simpan ke semua Sheet</button></div></div>';
   return h;
 }
@@ -1064,12 +1065,13 @@ function tutupFormTambah() {
 function simpanTambah() {
   var isi = { nama: nilaiEl('tNama'), tglMasuk: nilaiEl('tTgl'), posisi: nilaiEl('tPosisi'), divisi: nilaiEl('tDivisi'), wilayah: nilaiEl('tWilayah'), region: nilaiEl('tRegion'),
     leader: nilaiEl('tLeader'), level: nilaiEl('tLevel'), pt: nilaiEl('tPt'), jk: nilaiEl('tJk'), agama: nilaiEl('tAgama'), tglLahir: nilaiEl('tLahir'),
-    ktp: nilaiEl('tKtp'), npwp: nilaiEl('tNpwp'), ptkp: nilaiEl('tPtkp'), gaji: nilaiEl('tGaji'), tunjangan: nilaiEl('tTunj') };
+    ktp: nilaiEl('tKtp'), npwp: nilaiEl('tNpwp'), ptkp: nilaiEl('tPtkp'), gaji: nilaiEl('tGaji'), tunjangan: nilaiEl('tTunj'), gajiBpjs: nilaiEl('tGajiBpjs') };
   var wajib = [['nama', 'nama lengkap'], ['tglMasuk', 'tanggal masuk'], ['posisi', 'posisi'], ['divisi', 'divisi'], ['wilayah', 'wilayah'], ['region', 'region']]
     .filter(function (w) { return !isi[w[0]]; }).map(function (w) { return w[1]; });
   var salah = '';
   if (wajib.length) salah = 'Wajib diisi: ' + wajib.join(', ') + '.';
   else if (isi.ktp && isi.ktp.replace(/\D/g, '').length !== 16) salah = 'No KTP harus 16 angka.';
+  else if (isi.gajiBpjs && (Number(isi.gajiBpjs.replace(/\D/g, '')) < 500000 || Number(isi.gajiBpjs.replace(/\D/g, '')) > 100000000)) salah = 'Cek gaji pendaftaran BPJS (antara 500.000 dan 100.000.000).';
   else if (isi.leader && D.semuaNama.indexOf(isi.leader.toUpperCase()) < 0 && D.semuaNama.indexOf(isi.leader) < 0) salah = 'Leader "' + isi.leader + '" tidak ada di RAW DATA. Pilih dari daftar atau kosongkan.';
   else if (D.semuaNama.some(function (n) { return samaNama(n, isi.nama); })) salah = 'Nama "' + isi.nama.toUpperCase() + '" sudah ada di RAW DATA.';
   if (salah) { $('hasilTambah').innerHTML = pesan('salah', esc(salah)); return; }
