@@ -108,7 +108,7 @@
   .kepala{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:30px 36px 0;max-width:1240px;margin:0 auto}
   .kepala h1{font-size:26px;letter-spacing:-.02em;margin:0;line-height:1.2}
   .kepala p{margin:4px 0 0;color:var(--teks-2)}
-  .kepala .kanan{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .kepala .kanan{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .chip-waktu{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--teks-2);background:#fff;border:1px solid var(--garis);border-radius:99px;padding:6px 11px}
   .chip-waktu i{width:7px;height:7px;border-radius:50%;background:var(--baik);box-shadow:0 0 0 3px rgba(10,172,35,.15)}
   main{padding:22px 36px 48px;max-width:1240px;margin:0 auto}
@@ -283,6 +283,26 @@
   .sedang{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--teks-2)}
   .sedang::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #d0d5dd;border-top-color:var(--aksen);animation:putar .8s linear infinite}
   @keyframes putar{to{transform:rotate(360deg)}}
+  .nomor-surat{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px;margin-top:10px;font-size:12.5px}
+  .nomor-surat span{color:var(--teks-3)}
+  .nomor-surat b{font-weight:600;font-variant-numeric:tabular-nums}
+  .file-ttd{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .file-ttd .fl{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--garis);border-radius:10px;padding:6px 6px 6px 10px;font-size:12.5px;background:#fff}
+  .file-ttd .fl svg.ic{width:15px;height:15px;color:var(--aksen)}
+  .file-ttd .fl small{color:var(--teks-3)}
+  .file-ttd .fl button{border:0;background:var(--garis-2);border-radius:7px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer;color:var(--teks)}
+  .file-ttd .fl button:hover{background:var(--garis)}
+  .file-ttd .fl button.hapus{background:none;color:var(--teks-3)}
+  .panel-admin{margin-top:12px;border:1px solid var(--garis);border-radius:12px;padding:14px;background:var(--garis-2)}
+  .panel-admin h4{margin:0 0 10px;font-size:13.5px}
+  .panel-admin .form-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .panel-admin input[type=file]{font:inherit;font-size:13px}
+  .lihat-latar{position:fixed;inset:0;background:rgba(16,18,24,.72);z-index:50;display:flex;flex-direction:column;padding:16px}
+  .lihat-kepala{display:flex;align-items:center;gap:10px;color:#fff;margin-bottom:10px;font-size:13.5px}
+  .lihat-kepala b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lihat-isi{flex:1;min-height:0;background:#fff;border-radius:12px;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+  .lihat-isi iframe{width:100%;height:100%;border:0}
+  .lihat-isi img{max-width:100%;height:auto}
   @media (max-width:960px){.grid-2{grid-template-columns:1fr}}
   @media (max-width:640px){.ik{flex-wrap:wrap}.ik .tombol{width:100%;justify-content:flex-start;padding-left:50px}.lgk{grid-template-columns:14px 1fr}.lgk span.k{grid-column:2}}
 
@@ -406,6 +426,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]uji=1/.test(loc
       <div><h1 id="judulHal">Beranda</h1><p id="subHal"></p></div>
       <div class="kanan">
         <span class="chip-waktu"><i></i><span id="waktu">Memuat...</span></span>
+        <button class="btn kecil" id="tombolUnduh" onclick="unduhExcel()" title="Unduh data menu ini sebagai file Excel (sesuai saringan yang sedang dipakai)"><span data-ic="unduh"></span>Unduh Excel</button>
         <button class="btn kecil" id="tombolMuat"><span data-ic="muat"></span>Muat ulang</button>
       </div>
     </header>
@@ -452,6 +473,7 @@ var IKON = {
   pintu: '<path d="M13.5 3.5H6.5a1.5 1.5 0 0 0-1.5 1.5v14a1.5 1.5 0 0 0 1.5 1.5h7"/><path d="M10 12h10.5"/><path d="m17 8.5 3.5 3.5-3.5 3.5"/>',
   tambahOrang: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M19 7.5v6M16 10.5h6"/>',
   keluarOrang: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 10.5h6"/>',
+  unduh: '<path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M4.5 19.5h15"/>',
   dokumen: '<path d="M14 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8L14 3.5Z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>'
 };
 function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (IKON[n] || '') + '</svg>'; }
@@ -554,7 +576,8 @@ function muat() {
 
 /* ===== TAB ===== */
 function pilihTab(t, tanpaGambar) {
-  tabAktif = t;
+  tabAktif = t; panelAdmin = null;
+  $('tombolUnduh').style.display = t === 'aplikasi' ? 'none' : '';
   Array.prototype.forEach.call(document.querySelectorAll('#tab button'), function (b) { b.classList.toggle('aktif', b.getAttribute('data-t') === t); });
   $('judulHal').textContent = JUDUL[t][0];
   $('subHal').textContent = JUDUL[t][1];
@@ -894,6 +917,9 @@ var formTambahBuka = false, hasilInout = '';
 var AGAMA_OPS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'];
 var PTKP_OPS = ['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'];
 var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+var NAMA_AKSI = { 'TAMBAH': 'Karyawan baru', 'RENCANA KELUAR': 'Rencana keluar', 'PROSES KELUAR': 'Keluar diproses', 'BATAL KELUAR': 'Rencana dibatalkan',
+  'ADMINISTRASI SELESAI': 'Administrasi selesai', 'ADMINISTRASI DILEWATI': 'Administrasi dilewati', 'ADMINISTRASI DIKEMBALIKAN': 'Administrasi dikembalikan', 'ADMINISTRASI DIMASUKKAN': 'Masuk daftar administrasi',
+  'NOMOR SURAT': 'Nomor surat', 'UNGGAH SURAT': 'Unggah surat TTD', 'HAPUS FILE SURAT': 'Hapus file surat' };
 function keluarLewat() { return ((D && D.keluar) || []).filter(function (x) { return x.lewat; }); }
 function judulKecil(s) { return String(s || '').toLowerCase().replace(/(^|[\s.'-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
 function tglIndo(t) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); return m ? (+m[3]) + ' ' + BLN[+m[2] - 1] + ' ' + m[1] : (t || '-'); }
@@ -986,8 +1012,6 @@ function htmlInout() {
   h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak">' + ic('jam') + '</div><div><h2>Riwayat</h2><p>Perubahan terakhir lewat menu ini. Catatan lengkap di tab RIWAYAT Sheet portal.</p></div></div>';
   if (!R.length) h += '<div class="redup-3">Belum ada perubahan.</div></div>';
   else {
-    var NAMA_AKSI = { 'TAMBAH': 'Karyawan baru', 'RENCANA KELUAR': 'Rencana keluar', 'PROSES KELUAR': 'Keluar diproses', 'BATAL KELUAR': 'Rencana dibatalkan',
-      'ADMINISTRASI SELESAI': 'Administrasi selesai', 'ADMINISTRASI DILEWATI': 'Administrasi dilewati', 'ADMINISTRASI DIKEMBALIKAN': 'Administrasi dikembalikan', 'ADMINISTRASI DIMASUKKAN': 'Masuk daftar administrasi' };
     h += '<div class="bungkus"><table class="riw"><thead><tr><th>Waktu</th><th>Aksi</th><th>Nama</th><th class="opsional">Keterangan</th></tr></thead><tbody>' + R.map(function (x) {
       var ket = x.r, m = String(x.r).match(/\[(OK|CEK|GAGAL)\]/g);
       if (m) {
@@ -1137,14 +1161,153 @@ function chipAdmin(x) {
   if (n > BATAS_ADMIN) return '<span class="st belum">Terlambat · ' + n + ' hari sejak masuk</span>';
   return '<span class="st kurang">' + n + ' hari sejak masuk</span>';
 }
+var panelAdmin = null; // { id, jenis: 'selesai' | 'nomor' | 'unggah' }
+function namaSurat() { return (D && D.namaSurat) || ['Surat 1', 'Surat 2', 'Surat 3', 'Surat 4', 'Dokumen lain']; }
+function jumlahNomor(x) { return (x.nomor || []).filter(Boolean).length; }
+function htmlNomor(x) {
+  if (!jumlahNomor(x)) return '';
+  return '<div class="nomor-surat">' + namaSurat().slice(0, 4).map(function (n, i) {
+    return '<div><span>' + esc(n) + ':</span> ' + (x.nomor[i] ? '<b>' + esc(x.nomor[i]) + '</b>' : '<span>-</span>') + '</div>';
+  }).join('') + '</div>';
+}
+function htmlFileTtd(x) {
+  if (!(x.file || []).length) return '';
+  return '<div class="file-ttd">' + x.file.map(function (f) {
+    return '<span class="fl">' + ic('dokumen') + '<span>' + esc(f.jenis) + ' <small>' + esc(f.waktu) + ' · ' + esc(f.kb) + ' KB</small></span>' +
+      '<button onclick="adminLihat(\'' + esc(f.id) + '\')">Lihat</button><button class="hapus" title="Hapus file (ke Sampah Drive)" onclick="adminHapusFile(\'' + esc(f.id) + '\',\'' + esc(x.id) + '\')">Hapus</button></span>';
+  }).join('') + '</div>';
+}
+function htmlPanelAdmin(x) {
+  if (!panelAdmin || panelAdmin.id !== x.id) return '';
+  var id = esc(x.id), j = panelAdmin.jenis;
+  if (j === 'unggah') {
+    return '<div class="panel-admin"><h4>Unggah surat yang sudah ditandatangani</h4><div class="form-grid">' +
+      '<div class="fld"><label for="uJenis">Surat</label><select id="uJenis">' + namaSurat().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fld" style="grid-column:span 2"><label for="uFile">File (PDF / foto JPG / PNG, maks 10 MB)</label><input id="uFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple>' +
+      '<div class="bantu">Boleh pilih beberapa file sekaligus, mis. foto per halaman.</div></div></div>' +
+      '<div id="uHasil" style="margin-top:10px"></div><div class="aksi-form" style="margin-top:12px"><span class="redup-3">' + ic('gembok') + 'Tersimpan di Google Drive HRD, folder per karyawan.</span>' +
+      '<button class="btn kecil" onclick="tutupPanelAdmin()">Batal</button><button class="btn kecil utama" id="uTombol" onclick="adminUnggah(\'' + id + '\')">' + ic('panah') + 'Unggah</button></div></div>';
+  }
+  var judul = j === 'selesai' ? 'Tandai sudah diadministrasi: isi nomor suratnya' : 'Nomor surat';
+  return '<div class="panel-admin"><h4>' + judul + '</h4><div class="form-grid">' + namaSurat().slice(0, 4).map(function (n, i) {
+    return '<div class="fld"><label for="no' + i + '">Nomor ' + esc(n) + '</label><input id="no' + i + '" maxlength="80" autocomplete="off" value="' + esc((x.nomor || [])[i] || '') + '"></div>';
+  }).join('') + '</div><div id="noHasil" style="margin-top:10px"></div><div class="aksi-form" style="margin-top:12px">' +
+    '<button class="btn kecil" onclick="tutupPanelAdmin()">Batal</button>' +
+    (j === 'selesai' ? '<button class="btn kecil utama" id="noTombol" onclick="simpanSelesai(\'' + id + '\')">' + ic('centang') + 'Simpan &amp; tandai sudah</button>'
+      : '<button class="btn kecil utama" id="noTombol" onclick="simpanNomor(\'' + id + '\')">' + ic('centang') + 'Simpan nomor</button>') + '</div></div>';
+}
 function itemAdmin(x) {
-  return '<div class="ik" id="ad_' + esc(x.id) + '"><div class="ava">' + esc(inisial(x.nama)) + '</div><div class="isi">' +
+  var id = esc(x.id), belum = x.status === 'BELUM', nNo = jumlahNomor(x), nFile = (x.file || []).length;
+  var meta = '<span class="pil">Masuk <b>' + esc(tglIndo(x.tglMasuk)) + '</b></span>';
+  if (belum) meta += chipAdmin(x);
+  else if (x.status === 'SUDAH') meta += '<span class="st lengkap">Sudah' + (x.cara === 'MANUAL' ? ' (manual)' : '') + ' · ' + esc(x.diubah) + '</span>';
+  else meta += '<span class="st kurang">Dilewati · ' + esc(x.diubah) + '</span>';
+  if (x.status !== 'DILEWATI') meta += '<span class="pil">Nomor surat ' + nNo + '/4</span><span class="pil">' + (nFile ? nFile + ' file TTD' : 'Belum ada file TTD') + '</span>';
+  if (x.folder) meta += '<a class="pil" href="' + esc(x.folder) + '" target="_blank" rel="noopener" title="Hanya bisa dibuka akun Google yang punya akses folder">Folder Drive ' + ic('keluarPanah') + '</a>';
+  var tombol = '';
+  if (belum) tombol = '<button class="btn kecil" disabled title="Menyusul setelah format 4 surat dimasukkan">' + ic('dokumen') + 'Buat 4 surat</button>' +
+    '<button class="btn kecil utama" onclick="bukaPanelAdmin(\'' + id + '\',\'selesai\')">' + ic('centang') + 'Tandai sudah</button>' +
+    '<button class="btn kecil" onclick="bukaPanelAdmin(\'' + id + '\',\'unggah\')">' + ic('panah') + 'Unggah surat TTD</button>' +
+    '<button class="btn kecil hantu" onclick="adminTandai(\'' + id + '\',\'DILEWATI\')">Lewati</button>';
+  else if (x.status === 'SUDAH') tombol = '<button class="btn kecil" onclick="bukaPanelAdmin(\'' + id + '\',\'nomor\')">Nomor surat</button>' +
+    '<button class="btn kecil' + (nFile ? '' : ' utama') + '" onclick="bukaPanelAdmin(\'' + id + '\',\'unggah\')">' + ic('panah') + 'Unggah surat TTD</button>' +
+    '<button class="btn kecil hantu" onclick="adminTandai(\'' + id + '\',\'BELUM\')">Kembalikan</button>';
+  else tombol = '<button class="btn kecil hantu" onclick="adminTandai(\'' + id + '\',\'BELUM\')">Kembalikan</button>';
+  return '<div class="ik" id="ad_' + id + '"><div class="ava">' + esc(inisial(x.nama)) + '</div><div class="isi">' +
     '<div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc([x.posisi, x.divisi, x.wilayah].filter(Boolean).join(' · ')) + '</div>' +
-    '<div class="meta"><span class="pil">Masuk <b>' + esc(tglIndo(x.tglMasuk)) + '</b></span>' + chipAdmin(x) + '</div>' +
-    '<div class="hasil"></div></div>' +
-    '<div class="tombol"><button class="btn kecil" disabled title="Menyusul setelah format 4 surat dimasukkan">' + ic('dokumen') + 'Buat 4 surat</button>' +
-    '<button class="btn kecil utama" onclick="adminTandai(\'' + esc(x.id) + '\',\'SUDAH\')">' + ic('centang') + 'Tandai sudah</button>' +
-    '<button class="btn kecil hantu" onclick="adminTandai(\'' + esc(x.id) + '\',\'DILEWATI\')">Lewati</button></div></div>';
+    '<div class="meta">' + meta + '</div>' +
+    (x.status === 'DILEWATI' && x.catatan ? '<div class="alasan">Alasan dilewati: ' + esc(x.catatan) + '</div>' : '') +
+    htmlNomor(x) + htmlFileTtd(x) + htmlPanelAdmin(x) +
+    '<div class="hasil"></div></div><div class="tombol">' + tombol + '</div></div>';
+}
+function bukaPanelAdmin(id, jenis) {
+  panelAdmin = { id: id, jenis: jenis }; gambar();
+  var el = $('ad_' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  var f = $(jenis === 'unggah' ? 'uJenis' : 'no0'); if (f) f.focus();
+}
+function tutupPanelAdmin() { panelAdmin = null; gambar(); }
+function ambilNomor() { return [0, 1, 2, 3].map(function (i) { return nilaiEl('no' + i); }); }
+function simpanSelesai(id) {
+  var x = (D.admin || []).filter(function (k) { return k.id === id; })[0], no = ambilNomor();
+  if (!x) return;
+  var kosong = namaSurat().slice(0, 4).filter(function (n, i) { return !no[i]; });
+  if (!confirm('Tandai ' + x.nama + ' sudah diadministrasi?' + (kosong.length ? '\n\nNomor yang belum diisi: ' + kosong.join(', ') + '. Bisa dilengkapi nanti lewat tombol "Nomor surat".' : ''))) return;
+  $('noTombol').disabled = true; $('noHasil').innerHTML = '<span class="sedang">Menyimpan...</span>';
+  kirim('adminTandai', { id: id, status: 'SUDAH', catatan: '', nomor: no }).then(function (r) {
+    if (!r.ok) { $('noTombol').disabled = false; $('noHasil').innerHTML = pesan('salah', esc(r.pesan)); return; }
+    panelAdmin = null;
+    hasilAdmin = pesan('sukses', '<b>' + esc(judulKecil(x.nama)) + '</b> sudah diadministrasi. Setelah surat ditandatangani karyawan, klik <b>Unggah surat TTD</b> di daftar "Sudah diadministrasi".', '<button class="btn kecil hantu" onclick="tutupHasilAdmin()">Tutup</button>');
+    muat();
+  });
+}
+function simpanNomor(id) {
+  var x = (D.admin || []).filter(function (k) { return k.id === id; })[0];
+  $('noTombol').disabled = true; $('noHasil').innerHTML = '<span class="sedang">Menyimpan...</span>';
+  kirim('adminNomor', { id: id, nomor: ambilNomor() }).then(function (r) {
+    if (!r.ok) { $('noTombol').disabled = false; $('noHasil').innerHTML = pesan('salah', esc(r.pesan)); return; }
+    panelAdmin = null;
+    hasilAdmin = pesan('sukses', 'Nomor surat <b>' + esc(judulKecil(x ? x.nama : r.nama)) + '</b> disimpan.', '<button class="btn kecil hantu" onclick="tutupHasilAdmin()">Tutup</button>');
+    muat();
+  });
+}
+var MAKS_FILE = 10 * 1024 * 1024;
+function tipeFile(f) {
+  if (/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)) return f.type;
+  if (/\.pdf$/i.test(f.name)) return 'application/pdf';
+  if (/\.jpe?g$/i.test(f.name)) return 'image/jpeg';
+  if (/\.png$/i.test(f.name)) return 'image/png';
+  return '';
+}
+function bacaBase64(f) {
+  return new Promise(function (ok, gagal) { var r = new FileReader(); r.onload = function () { ok(String(r.result).replace(/^data:[^,]*,/, '')); }; r.onerror = function () { gagal(new Error('File tidak bisa dibaca.')); }; r.readAsDataURL(f); });
+}
+function adminUnggah(id) {
+  var x = (D.admin || []).filter(function (k) { return k.id === id; })[0], jenis = nilaiEl('uJenis'), files = Array.prototype.slice.call(($('uFile') || {}).files || []);
+  if (!files.length) { $('uHasil').innerHTML = pesan('salah', 'Pilih file suratnya dulu.'); return; }
+  var salah = files.filter(function (f) { return !tipeFile(f) || f.size > MAKS_FILE || !f.size; });
+  if (salah.length) { $('uHasil').innerHTML = pesan('salah', esc('Tidak bisa diunggah: ' + salah.map(function (f) { return f.name + (f.size > MAKS_FILE ? ' (lebih dari 10 MB)' : ' (harus PDF/JPG/PNG)'); }).join(', '))); return; }
+  $('uTombol').disabled = true;
+  var berhasil = 0, gagal = [];
+  var urut = files.reduce(function (p, f, i) {
+    return p.then(function () {
+      $('uHasil').innerHTML = '<span class="sedang">Mengunggah ' + (i + 1) + ' dari ' + files.length + ': ' + esc(f.name) + '... (jangan tutup halaman)</span>';
+      return bacaBase64(f).then(function (data) { return kirim('adminUnggah', { id: id, jenis: jenis, namaFile: f.name, tipe: tipeFile(f), data: data }); })
+        .then(function (r) { if (r.ok) berhasil++; else gagal.push(f.name + ': ' + r.pesan); }, function (e) { gagal.push(f.name + ': ' + e.message); });
+    });
+  }, Promise.resolve());
+  urut.then(function () {
+    if (gagal.length && !berhasil) { $('uTombol').disabled = false; $('uHasil').innerHTML = pesan('salah', esc(gagal.join(' | '))); return; }
+    panelAdmin = null;
+    hasilAdmin = pesan(gagal.length ? 'awas' : 'sukses', '<b>' + berhasil + ' file ' + esc(jenis) + '</b> untuk ' + esc(judulKecil(x.nama)) + ' tersimpan di Google Drive.' +
+      (gagal.length ? ' Gagal: ' + esc(gagal.join(' | ')) : ''), '<button class="btn kecil hantu" onclick="tutupHasilAdmin()">Tutup</button>');
+    muat();
+  });
+}
+function adminLihat(fileId) {
+  var lapis = document.createElement('div');
+  lapis.className = 'lihat-latar';
+  lapis.innerHTML = '<div class="lihat-kepala"><b>Membuka file...</b><button class="btn kecil" onclick="this.closest(\'.lihat-latar\').remove()">Tutup</button></div><div class="lihat-isi"><div style="padding:40px"><span class="sedang">Mengambil file dari Google Drive...</span></div></div>';
+  document.body.appendChild(lapis);
+  kirim('adminLihat', { fileId: fileId }).then(function (r) {
+    if (!document.body.contains(lapis)) return;
+    if (!r.ok) { lapis.querySelector('.lihat-isi').innerHTML = '<div style="padding:24px">' + pesan('salah', esc(r.pesan)) + '</div>'; return; }
+    var b = atob(r.data), a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([a], { type: r.tipe }));
+    lapis.querySelector('.lihat-kepala b').textContent = r.nama;
+    lapis.querySelector('.lihat-kepala').insertAdjacentHTML('beforeend', '<a class="btn kecil" href="' + url + '" download="' + esc(r.nama) + '">Unduh</a>');
+    lapis.querySelector('.lihat-isi').innerHTML = /^image\//.test(r.tipe) ? '<img src="' + url + '" alt="' + esc(r.nama) + '">' :
+      '<iframe src="' + url + '" title="' + esc(r.nama) + '"></iframe>';
+  });
+}
+function adminHapusFile(fileId, idAdmin) {
+  var x = (D.admin || []).filter(function (k) { return k.id === idAdmin; })[0], f = x && x.file.filter(function (k) { return k.id === fileId; })[0];
+  if (!f || !confirm('Hapus file ' + f.jenis + ' (' + f.waktu + ') milik ' + x.nama + '?\n\nFile dipindah ke Sampah Google Drive (masih bisa dipulihkan 30 hari).')) return;
+  kirim('adminHapusFile', { fileId: fileId }).then(function (r) {
+    if (!r.ok) { alert(r.pesan); return; }
+    hasilAdmin = pesan('info', 'File ' + esc(f.jenis) + ' milik <b>' + esc(judulKecil(x.nama)) + '</b> dipindah ke Sampah Drive.', '<button class="btn kecil hantu" onclick="tutupHasilAdmin()">Tutup</button>');
+    muat();
+  });
 }
 function htmlAdmin() {
   var A = D.admin || [], belum = A.filter(function (x) { return x.status === 'BELUM'; }), lain = A.filter(function (x) { return x.status !== 'BELUM'; });
@@ -1156,14 +1319,15 @@ function htmlAdmin() {
   h += '<div class="kartu' + (telat ? ' awas-garis' : '') + '"><div class="kartu-kepala"><div class="ikon-kotak ' + (belum.length ? 'oranye' : '') + '">' + ic(belum.length ? 'awas' : 'centang') + '</div>' +
     '<div><h2>Belum diadministrasi (' + belum.length + ')</h2><p>Karyawan baru yang surat-surat masuk kerjanya belum dibuat' + (telat ? '. <b>' + telat + ' orang sudah lebih dari ' + BATAS_ADMIN + ' hari sejak masuk.</b>' : '.') + '</p></div></div>';
   if (!belum.length) h += '<div class="kosong"><div class="bulat">' + ic('centang') + '</div><h3>Semua karyawan baru sudah diadministrasi</h3><div class="redup">Karyawan yang ditambahkan lewat menu Masuk &amp; Keluar otomatis muncul di sini.</div></div>';
-  else h += pesan('info', 'Tombol <b>Buat 4 surat</b> aktif setelah format suratnya dimasukkan. Sementara, buat suratnya seperti biasa lalu klik <b>Tandai sudah</b>.') +
+  else h += pesan('info', 'Tombol <b>Buat 4 surat</b> aktif setelah format suratnya dimasukkan. Sementara, buat suratnya seperti biasa lalu klik <b>Tandai sudah</b> dan isi nomor suratnya. Surat yang sudah ditandatangani karyawan diunggah lewat <b>Unggah surat TTD</b>.') +
     '<div class="daftar-keluar">' + belum.map(itemAdmin).join('') + '</div>';
   h += '</div>';
 
   var diDaftar = {}; A.forEach(function (x) { if (x.status !== 'DILEWATI') diDaftar[x.nama] = 1; });
   h += '<div class="grid-2">';
   h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak merah">' + ic('dokumen') + '</div><div><h2>4 surat administrasi</h2><p>Diisi otomatis dari data karyawan + isian HRD (nomor surat, dll).</p></div></div>' +
-    '<ul class="cek-list">' + [1, 2, 3, 4].map(function (i) { return '<li>' + ic('jam') + '<span>Surat ' + i + ': <span class="redup">format menyusul</span></span></li>'; }).join('') + '</ul></div>';
+    '<ul class="cek-list">' + namaSurat().slice(0, 4).map(function (n) { return '<li>' + ic('jam') + '<span>' + esc(n) + ': <span class="redup">format menyusul</span></span></li>'; }).join('') + '</ul>' +
+    '<div class="redup" style="font-size:12.5px;margin-top:auto">Surat yang sudah ditandatangani disimpan di Google Drive: <b>tahun masuk › bulan masuk › nama karyawan</b>.</div></div>';
   h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak">' + ic('tambahOrang') + '</div><div><h2>Masukkan ke daftar</h2><p>Untuk karyawan baru yang ditambahkan langsung di Sheet RAW DATA (bukan lewat portal).</p></div></div>' +
     '<datalist id="dlNamaAdmin">' + D.semuaNama.filter(function (n) { return !diDaftar[n]; }).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
     '<div class="form-grid" style="grid-template-columns:1fr"><div class="fld"><label for="aNama">Nama karyawan</label><input id="aNama" list="dlNamaAdmin" placeholder="Ketik lalu pilih nama..." autocomplete="off"></div></div>' +
@@ -1171,17 +1335,11 @@ function htmlAdmin() {
     '<div class="aksi-form" style="margin-top:auto;padding-top:16px"><button class="btn" id="tbAdminTambah" onclick="adminTambah()">' + ic('tambahOrang') + 'Masukkan ke daftar belum</button></div></div>';
   h += '</div>';
 
-  h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak">' + ic('centang') + '</div><div><h2>Sudah diadministrasi (' + lain.length + ')</h2><p>Termasuk yang dilewati. Catatan lengkap di tab ADMINISTRASI Sheet portal.</p></div></div>';
+  var tanpaFile = lain.filter(function (x) { return x.status === 'SUDAH' && !(x.file || []).length; }).length;
+  h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak">' + ic('centang') + '</div><div><h2>Sudah diadministrasi (' + lain.length + ')</h2><p>Nomor surat &amp; surat yang sudah ditandatangani karyawan. Termasuk yang dilewati.' +
+    (tanpaFile ? ' <b>' + tanpaFile + ' orang belum ada file surat TTD-nya.</b>' : '') + '</p></div></div>';
   if (!lain.length) h += '<div class="redup-3">Belum ada.</div></div>';
-  else {
-    h += '<div class="bungkus"><table class="riw"><thead><tr><th>Nama</th><th class="opsional">Posisi</th><th>Masuk</th><th>Status</th><th class="opsional">Selesai</th><th></th></tr></thead><tbody>' + lain.map(function (x) {
-      var st = x.status === 'SUDAH' ? '<span class="st lengkap">Sudah' + (x.cara === 'MANUAL' ? ' (manual)' : '') + '</span>' : '<span class="st kurang" title="' + esc(x.catatan) + '">Dilewati</span>';
-      var surat = x.surat ? ' <a href="' + esc(x.surat) + '" target="_blank" rel="noopener">Surat</a>' : '';
-      return '<tr><td><b>' + esc(x.nama) + '</b>' + (x.status === 'DILEWATI' && x.catatan ? '<div class="redup" style="font-size:12px">' + esc(x.catatan) + '</div>' : '') + '</td>' +
-        '<td class="opsional">' + esc(x.posisi) + '</td><td class="w">' + esc(tglIndo(x.tglMasuk)) + '</td><td>' + st + surat + '</td><td class="w opsional">' + esc(x.diubah) + '</td>' +
-        '<td><button class="btn kecil hantu" onclick="adminTandai(\'' + esc(x.id) + '\',\'BELUM\')">Kembalikan</button></td></tr>';
-    }).join('') + '</tbody></table></div></div>';
-  }
+  else h += '<div class="daftar-keluar">' + lain.map(itemAdmin).join('') + '</div></div>';
   return h;
 }
 function tutupHasilAdmin() { hasilAdmin = ''; gambar(); }
@@ -1219,6 +1377,158 @@ function adminTambah() {
     hasilAdmin = pesan('sukses', '<b>' + esc(judulKecil(r.nama)) + '</b> masuk daftar belum diadministrasi.', '<button class="btn kecil hantu" onclick="tutupHasilAdmin()">Tutup</button>');
     muat();
   });
+}
+
+/* ===== UNDUH EXCEL (.xlsx dibuat langsung di browser, tanpa pustaka luar) ===== */
+var XLSX_MINI = (function () {
+  var crcT = [];
+  for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  var enc = new TextEncoder();
+  function zip(files) { // files: [{nama, isi(string)}], metode STORE
+    var bag = [], pusat = [], off = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var nm = enc.encode(f.nama), d = enc.encode(f.isi), cr = crc32(d);
+      var kepala = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(cr), u32(d.length), u32(d.length), u16(nm.length), u16(0));
+      bag.push(new Uint8Array(kepala), nm, d);
+      pusat.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(cr), u32(d.length), u32(d.length),
+        u16(nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), nm);
+      off += kepala.length + nm.length + d.length;
+    });
+    var besarPusat = pusat.reduce(function (s, x) { return s + x.length; }, 0);
+    var akhir = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(besarPusat), u32(off), u16(0)));
+    return new Blob(bag.concat(pusat, [akhir]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function x(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function kol(i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  // lembar: { nama, judul, keterangan, kolom:[...], baris:[[...]] } -> judul baris 1, keterangan baris 2, header baris 4
+  function lembarXml(L) {
+    var hb = 4, n = L.kolom.length, akhir = hb + L.baris.length;
+    var lebar = L.kolom.map(function (k, j) {
+      var m = String(k).length; L.baris.forEach(function (r) { m = Math.max(m, String(r[j] == null ? '' : r[j]).length); });
+      return Math.min(Math.max(m + 2, 8), 60);
+    });
+    function sel(r, c, v, gaya) {
+      var ref = kol(c) + r, s = gaya ? ' s="' + gaya + '"' : '';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + s + '><v>' + v + '</v></c>';
+      if (v === '' || v == null) return gaya ? '<c r="' + ref + '"' + s + '/>' : '';
+      return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + x(v) + '</t></is></c>';
+    }
+    var rows = '<row r="1">' + sel(1, 0, L.judul, 2) + '</row><row r="2">' + sel(2, 0, L.keterangan, 3) + '</row>' +
+      '<row r="' + hb + '">' + L.kolom.map(function (k, j) { return sel(hb, j, k, 1); }).join('') + '</row>' +
+      L.baris.map(function (r, i) { return '<row r="' + (hb + 1 + i) + '">' + r.map(function (v, j) { return sel(hb + 1 + i, j, v, 0); }).join('') + '</row>'; }).join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + hb + '" topLeftCell="A' + (hb + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols>' + lebar.map(function (w, j) { return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
+      '<sheetData>' + rows + '</sheetData>' + (L.baris.length ? '<autoFilter ref="A' + hb + ':' + kol(n - 1) + akhir + '"/>' : '') + '</worksheet>';
+  }
+  function buat(lembar) {
+    var nama = {}, files = [];
+    lembar.forEach(function (L, i) { // nama tab Excel: maks 31 huruf, tanpa []:*?/\ dan unik
+      var s = String(L.nama).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31) || ('Data ' + (i + 1)), t = s, k = 2;
+      while (nama[t.toUpperCase()]) t = s.slice(0, 28) + ' ' + (k++);
+      nama[t.toUpperCase()] = 1; L._tab = t;
+    });
+    files.push({ nama: '[Content_Types].xml', isi: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      lembar.map(function (L, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>' });
+    files.push({ nama: '_rels/.rels', isi: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' });
+    files.push({ nama: 'xl/workbook.xml', isi: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      lembar.map(function (L, i) { return '<sheet name="' + x(L._tab) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
+      '<definedNames>' + lembar.map(function (L, i) { return L.baris.length ? '<definedName name="_xlnm._FilterDatabase" localSheetId="' + i + '" hidden="1">\'' + x(L._tab).replace(/'/g, "''") + '\'!$A$4:$' + kol(L.kolom.length - 1) + '$' + (4 + L.baris.length) + '</definedName>' : ''; }).join('') + '</definedNames></workbook>' });
+    files.push({ nama: 'xl/_rels/workbook.xml.rels', isi: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      lembar.map(function (L, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+      '<Relationship Id="rId' + (lembar.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' });
+    files.push({ nama: 'xl/styles.xml', isi: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FFD7141B"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF667085"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2329"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="top" wrapText="0"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' });
+    lembar.forEach(function (L, i) { files.push({ nama: 'xl/worksheets/sheet' + (i + 1) + '.xml', isi: lembarXml(L) }); });
+    return zip(files);
+  }
+  return { buat: buat };
+})();
+
+function tglHariIni() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function ketSaring(daftar) { var s = daftar.filter(function (a) { return a[1]; }).map(function (a) { return a[0] + ': ' + a[1]; }); return s.length ? 'Saringan - ' + s.join(', ') : 'Tanpa saringan (semua data)'; }
+function lembar(nama, judul, ket, kolom, baris) {
+  return { nama: nama, judul: judul, keterangan: 'Portal HRD SKN · data per ' + ((D && D.waktu) || '-') + (ket ? ' · ' + ket : ''), kolom: kolom, baris: baris };
+}
+var LABEL_CARA = { nik: 'Lewat NIK', nama: 'Nama sama', mirip: 'Nama mirip', manual: 'Dipasangkan HRD' };
+/** isi Excel sesuai menu yang sedang dibuka. Data yang dikirim server memang tanpa NIK, rekening, alamat, gaji. */
+function dataExcel(t) {
+  if (t === 'beranda') {
+    var r = D.ringkas, c = D.cuti || {}, rk = D.kartu && D.kartu.ringkas;
+    var ring = [['Karyawan aktif (RAW DATA)', r.total], ['Database lengkap', r.lengkap], ['Database belum lengkap', r.kurang], ['Database belum isi', r.belum],
+      ['Persen lengkap', persen(r.lengkap, r.total) + '%']];
+    if (!c.galat) ring.push(['Cuti menunggu ACC HR', c.menungguHR], ['Cuti menunggu leader', c.menungguLeader], ['Total pengajuan cuti', c.total]);
+    if (rk) ring.push(['ID card sudah punya', rk.punya], ['ID card nonaktif', rk.nonaktif], ['ID card belum punya', rk.belum]);
+    ring.push(['Karyawan baru belum diadministrasi', adminBelum().length], ['Perlu diproses keluar', keluarLewat().length]);
+    return { nama: 'Ringkasan', lembar: [lembar('Ringkasan', 'Ringkasan Portal HRD', '', ['Keterangan', 'Jumlah'], ring),
+      lembar('Per divisi', 'Kelengkapan Database Karyawan per divisi', '', ['Divisi', 'Aktif', 'Lengkap', 'Belum lengkap', 'Belum isi', 'Persen lengkap'],
+        D.perDivisi.map(function (d) { return [d.divisi, d.total, d.lengkap, d.kurang, d.belum, persen(d.lengkap, d.total) + '%']; }))] };
+  }
+  if (t === 'kelengkapan') {
+    var LS = { belum: 'Belum isi', kurang: 'Belum lengkap', lengkap: 'Lengkap', cek: 'Perlu dicek' };
+    var ks = ketSaring([['status', LS[saringan.status]], ['divisi', saringan.divisi], ['wilayah', saringan.wilayah], ['leader', saringan.leader], ['cari', saringan.cari]]);
+    return { nama: 'Data Karyawan', lembar: [lembar('Data Karyawan', 'Status Database Karyawan', ks,
+      ['No', 'Nama (RAW DATA)', 'Posisi', 'Divisi', 'Wilayah', 'Region', 'Leader', 'Tgl join', 'Status Database', 'Yang masih kosong', 'Nama di Database', 'Cara cocok', 'Catatan'],
+      tersaring().map(function (x, i) { return [i + 1, x.nama, x.posisi, x.divisi, x.wilayah, x.region, x.leader, x.tglJoin, LABEL[x.status], (x.kurang || []).join(', '), x.namaDb, LABEL_CARA[x.cara] || x.cara, x.catatan]; }))] };
+  }
+  if (t === 'idcard') {
+    var K = D.kartu || {}, cc = saringKartu.cari.toUpperCase().trim();
+    var dk = D.karyawan.filter(function (x) { return (!saringKartu.status || stKartu(x) === saringKartu.status) && (!saringKartu.divisi || x.divisi === saringKartu.divisi) && (!cc || x.nama.toUpperCase().indexOf(cc) >= 0); })
+      .sort(function (a, b) { return a.divisi.localeCompare(b.divisi) || a.nama.localeCompare(b.nama); });
+    var L = [lembar('ID card', 'Kepemilikan ID card digital', ketSaring([['status', LABEL_KARTU[saringKartu.status]], ['divisi', saringKartu.divisi], ['cari', saringKartu.cari]]),
+      ['No', 'Nama', 'Posisi', 'Divisi', 'Wilayah', 'Status ID card', 'Nama di Sheet ID card', 'Foto', 'Link kartu'],
+      dk.map(function (x, i) { return [i + 1, x.nama, x.posisi, x.divisi, x.wilayah, LABEL_KARTU[stKartu(x)], x.kartu ? (x.kartu.namaKartu || x.nama) : '', x.kartu ? (x.kartu.foto ? 'Ada' : 'Belum') : '', x.kartu ? D.urlKartu + encodeURIComponent(x.kartu.id) : '']; }))];
+    if ((K.lepas || []).length) L.push(lembar('Kartu tanpa karyawan', 'ID card tanpa karyawan di RAW DATA', '', ['Nama', 'Jabatan', 'Status', 'Keterangan', 'Link kartu'],
+      K.lepas.map(function (c) { return [c.nama, c.jabatan, c.aktif ? 'AKTIF' : 'NONAKTIF', c.ket, D.urlKartu + encodeURIComponent(c.id)]; })));
+    return { nama: 'ID Card', lembar: L };
+  }
+  if (t === 'cocok') {
+    return { nama: 'Cocokkan Nama', lembar: [
+      lembar('Belum terpasang', 'Isian Database yang belum terpasang ke RAW DATA', '', ['Nama di Database', 'Divisi di form', 'Kolom kosong', 'Saran nama RAW DATA', 'Catatan'],
+        D.tanpaPasangan.map(function (s) { return [s.nama, s.divisi, s.kurang, (s.saran || []).join(' / '), s.catatan]; })),
+      lembar('Isi dua kali', 'Kemungkinan isi dua kali', '', ['Nama di Database', 'Divisi di form', 'Kolom kosong', 'Sama dengan'],
+        D.dobel.map(function (s) { return [s.nama, s.divisi, s.kurang, s.dengan]; }))] };
+  }
+  if (t === 'inout') {
+    return { nama: 'Masuk dan Keluar', lembar: [
+      lembar('Rencana keluar', 'Rencana karyawan keluar (belum diproses)', '', ['Nama', 'Posisi', 'Divisi', 'Wilayah', 'Tgl terakhir kerja', 'Status', 'Alasan', 'Dicatat'],
+        (D.keluar || []).map(function (x) { return [x.nama, x.posisi, x.divisi, x.wilayah, x.tglTerakhir, x.lewat ? 'Sudah lewat - perlu diproses' : 'Masih bekerja', x.alasan, x.dicatat]; })),
+      lembar('Riwayat', 'Riwayat perubahan lewat portal (30 terakhir)', '', ['Waktu', 'Aksi', 'Nama', 'Rincian'], (D.riwayat || []).map(function (x) { return [x.w, NAMA_AKSI[x.a] || x.a, x.n, x.r]; }))] };
+  }
+  if (t === 'admin') {
+    var ns = namaSurat(), ST = { BELUM: 'Belum diadministrasi', SUDAH: 'Sudah', DILEWATI: 'Dilewati' }, A = (D.admin || []).slice().sort(function (a, b) { return a.tglMasuk < b.tglMasuk ? 1 : -1; });
+    var fl = [];
+    A.forEach(function (x) { (x.file || []).forEach(function (f) { fl.push([x.nama, f.jenis, f.nama, f.tipe, Number(f.kb) || f.kb, f.waktu]); }); });
+    return { nama: 'Administrasi', lembar: [
+      lembar('Administrasi', 'Administrasi karyawan baru', '', ['Nama', 'Posisi', 'Divisi', 'Wilayah', 'Tgl masuk', 'Status', 'Selesai / diubah', 'Cara'].concat(ns.slice(0, 4).map(function (n) { return 'No ' + n; }), ['Jumlah file TTD', 'Catatan']),
+        A.map(function (x) { return [x.nama, x.posisi, x.divisi, x.wilayah, x.tglMasuk, ST[x.status] || x.status, x.diubah, x.cara === 'MANUAL' ? 'Manual' : x.cara].concat((x.nomor || ['', '', '', '']).slice(0, 4), [(x.file || []).length, x.catatan]); })),
+      lembar('File surat TTD', 'Daftar file surat bertanda tangan di Google Drive', '', ['Nama karyawan', 'Surat', 'Nama file', 'Tipe', 'Ukuran (KB)', 'Diunggah'], fl)] };
+  }
+  return null;
+}
+function unduhExcel() {
+  if (!D) { alert('Data belum dimuat.'); return; }
+  var d = dataExcel(tabAktif);
+  if (!d) return;
+  try {
+    var blob = XLSX_MINI.buat(d.lembar), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Portal HRD - ' + d.nama + ' - ' + tglHariIni() + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  } catch (e) { alert('Gagal membuat file Excel: ' + e.message); }
 }
 
 /* ===== APLIKASI ===== */
