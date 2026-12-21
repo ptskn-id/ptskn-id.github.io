@@ -231,14 +231,12 @@ main{overflow-x:clip}
 .pop-img{display:block;width:230px;height:128px;object-fit:cover;margin-bottom:14px}
 
 /* PABRIK */
-.fab-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-.fcard{position:relative;overflow:hidden;border:1px solid var(--line-d);padding:56px 48px 52px;min-height:360px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--ink2);transition:border-color .5s}
-.fcard:hover{border-color:rgba(220,194,150,.55)}
-.fcard svg{position:absolute;right:-90px;top:-90px;width:380px;height:380px;opacity:.9;transition:transform 1.6s var(--ease)}
-.fcard:hover svg{transform:rotate(18deg) scale(1.05)}
-.fcard small{font-size:11.5px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-l)}
-.fcard h3{font-size:clamp(40px,5vw,64px);margin:16px 0 18px;color:#fff}
-.fcard p{color:#aeb6c6;max-width:380px}
+.fab-gal{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,clamp(180px,22vw,272px));gap:14px;grid-template-areas:"a a b" "a a b" "c d d" "c e f"}
+.fab-gal figure{margin:0;overflow:hidden;background:var(--ink2)}
+.fab-gal img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(.88);transition:transform 1.6s var(--ease),filter .6s}
+.fab-gal figure:hover img{transform:scale(1.03);filter:none}
+.fg-a{grid-area:a}.fg-b{grid-area:b}.fg-c{grid-area:c}.fg-d{grid-area:d}.fg-e{grid-area:e}.fg-f{grid-area:f}
+@media (max-width:700px){.fab-gal{gap:8px;grid-template-columns:1fr 1fr;grid-template-rows:64vw 62vw 44vw 36vw;grid-template-areas:"a a" "b c" "d d" "e f"}}
 
 /* BRAND */
 .brands{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
@@ -388,11 +386,10 @@ html.diam .tl::before{transform:none}
   .hero-in{padding:140px 0 60px}
   .stats-in{grid-template-columns:1fr 1fr}
   .stat{padding:28px 20px 30px}.stat:nth-child(odd){border-left:0;padding-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line-d)}
-  .mission,.fab-grid,.brands,.foot,.two{grid-template-columns:1fr}
+  .mission,.brands,.foot,.two{grid-template-columns:1fr}
   .two{gap:0}
   .bcard{border-left:0;border-bottom:1px solid var(--line);padding:40px 0}
   .vision{margin-top:76px;padding:60px 0}
-  .fcard{padding:44px 30px 40px;min-height:300px}
   .tl{grid-template-columns:1fr;gap:44px}
   .tl::before{left:5px;right:auto;top:0;bottom:0;width:1px;height:auto;transform:scaleY(0);transform-origin:50% 0}
   .tl.in::before{transform:scaleY(1)}
@@ -426,18 +423,9 @@ a.row{color:inherit}
 .flag-pts li{padding-top:18px}
 .flag-pts b{display:block;font-family:var(--serif);font-weight:500;font-size:14px;color:var(--red);letter-spacing:.06em}
 .flag-pts span{display:block;margin-top:6px;font-weight:500}
-.fcard{justify-content:flex-end}
 .gal-h{width:min(var(--wrap),100% - 48px);margin-inline:auto;display:flex;align-items:center;gap:16px;font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
 .gal-h::after{content:"";flex:1;height:1px;background:var(--line)}
 .gal-h+.mq+.gal-h{margin-top:14px}
-.fcard.foto{padding:0;min-height:0;justify-content:flex-start}
-.fcard.foto img{width:100%;height:auto;aspect-ratio:15/8;object-fit:cover;filter:saturate(.88);transition:transform 1.6s var(--ease),filter .6s}
-.fcard.foto:hover img{transform:scale(1.03);filter:none}
-.fbody{position:relative;padding:34px 40px 40px;background:var(--ink2)}
-.fcard.foto h3{font-size:clamp(32px,3.6vw,46px);margin:12px 0 14px}
-.fcard.foto p{max-width:none;font-size:15.5px}
-.fbody a{display:inline-block;margin-top:22px;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-l);border-bottom:1px solid rgba(220,194,150,.5);padding-bottom:4px;transition:color .3s,border-color .3s}
-.fbody a:hover{color:#fff;border-color:#fff}
 html[lang^=zh]{--serif:"Noto Serif SC","Songti SC","Source Han Serif SC","SimSun",serif;--sans:"Inter","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
 html[lang^=zh] em,html[lang^=zh] blockquote,html[lang^=zh] .cap-n,html[lang^=zh] .foot-top p,html[lang^=zh] .orb .tag span{font-style:normal}
 html[lang^=zh] h1,html[lang^=zh] h2,html[lang^=zh] h3{letter-spacing:0;line-height:1.32}
@@ -455,7 +443,6 @@ html[lang^=zh] .label,html[lang^=zh] .menu a:not(.btn),html[lang^=zh] .btn{lette
   .brands.four{grid-template-columns:1fr}
   .four .bcard{padding:36px 0;border-top:0!important}
   .vision{margin-top:64px;padding-bottom:0}
-  .fbody{padding:28px 24px 32px}
   .lang button{padding:8px 6px;font-size:11px}
   .logo{height:36px}
 }
@@ -651,19 +638,13 @@ html[lang^=zh] .label,html[lang^=zh] .menu a:not(.btn),html[lang^=zh] .btn{lette
     <div class="sec-head rv">
       <div><span class="label"><b>06</b><span data-t="b0">Pabrik</span></span><h2 data-t="b1">Didukung dua fasilitas pabrik.</h2></div>
     </div>
-    <div class="fab-grid">
-      <article class="fcard foto rv">
-        <img src="img/pabrik/yifang.jpg" alt="YIFANG" loading="lazy" width="1200" height="640">
-        <div class="fbody"><small><span data-t="b0">Pabrik</span> 01</small><h3>YIFANG</h3>
-          <p>Kadu Agung, Kec. Tigaraksa, Kabupaten Tangerang, Banten 15720</p>
-          <a href="https://www.google.com/maps?ftid=0x2e420704dac936ad:0xabcf69b391a16209" target="_blank" rel="noopener"><span data-t="b2">Lihat di Google Maps</span> &#8599;</a></div>
-      </article>
-      <article class="fcard foto rv">
-        <img src="img/pabrik/arm.jpg" alt="ARM" loading="lazy" width="1200" height="640">
-        <div class="fbody"><small><span data-t="b0">Pabrik</span> 02</small><h3>ARM</h3>
-          <p>Delta Silicon VI, Jl. Ramin 1 No. 6 Blok G6, Lippo Cikarang, Sukamahi, Kec. Cikarang Pusat, Kabupaten Bekasi, Jawa Barat 17550</p>
-          <a href="https://www.google.com/maps?ftid=0x2e699bc2546c40db:0x24c2c71a92e00101" target="_blank" rel="noopener"><span data-t="b2">Lihat di Google Maps</span> &#8599;</a></div>
-      </article>
+    <div class="fab-gal">
+      <figure class="fg-a rv"><img src="img/pabrik/produksi-1.jpg" alt="Lini produksi" loading="lazy" width="1600" height="1120"></figure>
+      <figure class="fg-b rv"><img src="img/pabrik/gudang-1.jpg" alt="Rak penyimpanan barang" loading="lazy" width="960" height="1179"></figure>
+      <figure class="fg-c rv"><img src="img/pabrik/gudang-2.jpg" alt="Rak palet di gudang" loading="lazy" width="960" height="1096"></figure>
+      <figure class="fg-d rv"><img src="img/pabrik/produksi-2.jpg" alt="Area produksi" loading="lazy" width="1560" height="580"></figure>
+      <figure class="fg-e rv"><img src="img/pabrik/gudang-3.jpg" alt="Barang siap kirim" loading="lazy" width="752" height="519"></figure>
+      <figure class="fg-f rv"><img src="img/pabrik/gudang-4.jpg" alt="Palet barang di gudang" loading="lazy" width="1100" height="768"></figure>
     </div>
   </div>
 </section>
@@ -884,7 +865,7 @@ en:{n1:'About',n2:'Services',n3:'Depots &amp; Stores',n4:'Products',n5:'Contact 
  r3a:'Accessories',r3b:'Gadget companions for everyday needs.',
  r4a:'Memory',r4b:'Memory cards and storage media.',
  r5a:'Coffee',r5b:'Served by coffee robots at our Padang and Manado stores.',
- b0:'Factory',b1:'Backed by two factories.',b2:'View on Google Maps',
+ b0:'Factory',b1:'Backed by two factories.',
  m0:'Team &amp; Organization',m1:'Backed by a great team across Indonesia.',m1b:'Working together with integrity and dedication to deliver the best service.',gd:'Depots',gs:'Stores',m2:'Team members across 18 divisions',
  m3:'Warehouse',m4:'Sales &amp; field',m5:'Finance',m6:'Support &amp; online',m7:'Other divisions',
  g1:'Commissioner',g2:'President Director',g3:'Director',g4:'Regional supervisors',g5:'Field Sales Consultants',g6:'Purchasing Manager',g7:'Head of Finance',g8:'HR staff',
@@ -926,7 +907,7 @@ zh:{n1:'关于',n2:'服务',n3:'仓库与门店',n4:'产品',n5:'联系我们',
  r3a:'配件',r3b:'满足日常需求的数码配件。',
  r4a:'存储',r4b:'存储卡与存储设备。',
  r5a:'咖啡',r5b:'由巴东和万鸦老门店的咖啡机器人呈现。',
- b0:'工厂',b1:'两座工厂提供支持。',b2:'在 Google 地图上查看',
+ b0:'工厂',b1:'两座工厂提供支持。',
  m0:'团队与组织',m1:'优秀团队遍布印度尼西亚，全力支持。',m1b:'以诚信与敬业精神通力合作，提供最优质的服务。',gd:'仓库',gs:'门店',m2:'名团队成员，分布于 18 个部门',
  m3:'仓储',m4:'销售与外勤',m5:'财务',m6:'支持与线上',m7:'其他部门',
  g1:'监事',g2:'总裁',g3:'董事',g4:'区域主管',g5:'外勤销售顾问',g6:'采购经理',g7:'财务负责人',g8:'人事专员',
