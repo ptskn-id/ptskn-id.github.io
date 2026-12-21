@@ -922,7 +922,7 @@ var PTKP_OPS = ['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'];
 var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 var NAMA_AKSI = { 'TAMBAH': 'Karyawan baru', 'RENCANA KELUAR': 'Rencana keluar', 'PROSES KELUAR': 'Keluar diproses', 'BATAL KELUAR': 'Rencana dibatalkan',
   'ADMINISTRASI SELESAI': 'Administrasi selesai', 'ADMINISTRASI DILEWATI': 'Administrasi dilewati', 'ADMINISTRASI DIKEMBALIKAN': 'Administrasi dikembalikan', 'ADMINISTRASI DIMASUKKAN': 'Masuk daftar administrasi',
-  'NOMOR SURAT': 'Nomor surat', 'UNGGAH SURAT': 'Unggah surat TTD', 'HAPUS FILE SURAT': 'Hapus file surat' };
+  'NOMOR SURAT': 'Nomor surat', 'UNGGAH SURAT': 'Unggah surat TTD', 'HAPUS FILE SURAT': 'Hapus file surat', 'BUAT SURAT': '4 surat dibuat' };
 function keluarLewat() { return ((D && D.keluar) || []).filter(function (x) { return x.lewat; }); }
 function judulKecil(s) { return String(s || '').toLowerCase().replace(/(^|[\s.'-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
 function tglIndo(t) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); return m ? (+m[3]) + ' ' + BLN[+m[2] - 1] + ' ' + m[1] : (t || '-'); }
@@ -1059,7 +1059,11 @@ function htmlFormTambah() {
     inp('tNpwp', 'NPWP', 0, 'text', null, 'Kosongkan kalau tidak ada') + sel('tPtkp', 'Status (PTKP)', [''].concat(PTKP_OPS)) +
     inp('tGaji', 'Gaji', 0, 'text', null, 'Untuk data IN/OUT. Angka, mis. 4000000', 'numeric') + inp('tTunj', 'Tunjangan', 0, 'text', null, null, 'numeric') +
     inp('tGajiBpjs', 'Gaji pendaftaran BPJS', 0, 'text', null, 'Masuk ke REKAP kolom GAJI UNTUK PENDAFTARAN BPJS', 'numeric') + '</div>';
-  h += '<div id="hasilTambah" style="margin-top:16px"></div><div class="aksi-form"><span class="redup-3">' + ic('gembok') + 'No KTP &amp; gaji IN/OUT hanya ditulis ke Sheet, tidak pernah ditampilkan di portal.</span>' +
+  h += '<div class="bagian-form">Data untuk 4 surat administrasi <small>boleh menyusul (bisa diisi saat Buat 4 surat)</small></div><div class="form-grid">' +
+    '<div class="fld" style="grid-column:span 2"><label for="tAlamat">Alamat sesuai KTP</label><input id="tAlamat" maxlength="300" autocomplete="off"><div class="bantu">Untuk Kesepakatan Bersama &amp; Surat Pernyataan Pertama</div></div>' +
+    inp('tTempatLahir', 'Tempat lahir', 0, 'text', null, 'Untuk Surat Pernyataan Kedua') + inp('tLamaran', 'Tanggal surat lamaran', 0, 'date', null, 'Untuk Kesepakatan Bersama') +
+    sel('tMasaCalon', 'Masa calon karyawan', ['12', '6', '3'], ['12 bulan (1 tahun)', '6 bulan', '3 bulan'], 'Kesepakatan Bersama Pasal 8') + '</div>';
+  h += '<div id="hasilTambah" style="margin-top:16px"></div><div class="aksi-form"><span class="redup-3">' + ic('gembok') + 'No KTP, alamat &amp; gaji IN/OUT hanya ditulis ke Sheet, tidak pernah ditampilkan di portal.</span>' +
     '<button class="btn" onclick="tutupFormTambah()">Batal</button><button class="btn utama" id="tbTambah" onclick="simpanTambah()">' + ic('centang') + 'Simpan ke semua Sheet</button></div></div>';
   return h;
 }
@@ -1072,7 +1076,7 @@ function simpanTambah() {
   var isi = { nama: nilaiEl('tNama'), tglMasuk: nilaiEl('tTgl'), posisi: nilaiEl('tPosisi'), divisi: nilaiEl('tDivisi'), wilayah: nilaiEl('tWilayah'), region: nilaiEl('tRegion'),
     leader: nilaiEl('tLeader'), level: nilaiEl('tLevel'), pt: nilaiEl('tPt'), jk: nilaiEl('tJk'), agama: nilaiEl('tAgama'), tglLahir: nilaiEl('tLahir'),
     ktp: nilaiEl('tKtp'), npwp: nilaiEl('tNpwp'), ptkp: nilaiEl('tPtkp'), gaji: nilaiEl('tGaji'), tunjangan: nilaiEl('tTunj'), gajiBpjs: nilaiEl('tGajiBpjs'),
-    bpjsBulan: nilaiEl('tBpjsBulan') };
+    bpjsBulan: nilaiEl('tBpjsBulan'), alamat: nilaiEl('tAlamat'), tempatLahir: nilaiEl('tTempatLahir'), tglLamaran: nilaiEl('tLamaran'), masaCalon: nilaiEl('tMasaCalon') };
   var wajib = [['nama', 'nama lengkap'], ['tglMasuk', 'tanggal masuk'], ['posisi', 'posisi'], ['divisi', 'divisi'], ['wilayah', 'wilayah'], ['region', 'region']]
     .filter(function (w) { return !isi[w[0]]; }).map(function (w) { return w[1]; });
   var salah = '';
@@ -1126,6 +1130,7 @@ function petunjukBpjs() {
 function statusBpjs(x) {
   if (x.status === 'DILEWATI' || !x.bpjsMulai) return null;
   var tgl = tglIndo(x.bpjsMulai), bl = (x.bpjsBulan || 3) + ' bulan';
+  if (x.bpjsKeluar) return { kelas: 'pil', teks: 'Sudah keluar · resign <b>' + esc(tglIndo(x.bpjsKeluar)) + '</b>' };
   if (x.bpjsKes && x.bpjsTk) return { kelas: 'st lengkap', teks: 'BPJS Kes &amp; TK terdaftar' };
   if (x.bpjsBaca && !x.bpjsAda) return { kelas: 'pil', teks: 'BPJS: nama tidak ada di REKAP (aktif)', judul: 'Cek ejaan nama di REKAP DATA KARYAWAN atau sudah resign' };
   var kurang = !x.bpjsAda ? '' : (!x.bpjsKes && !x.bpjsTk ? 'Kes &amp; TK' : !x.bpjsKes ? 'Kes' : 'TK');
@@ -1200,8 +1205,10 @@ function batalKeluar(id) {
 /* ===== ADMINISTRASI KARYAWAN BARU ===== */
 var hasilAdmin = '';
 var BATAS_ADMIN = 7; // hari sejak tanggal masuk; lewat dari ini ditandai merah "terlambat"
-function adminBelum() { return ((D && D.admin) || []).filter(function (x) { return x.status === 'BELUM'; }); }
+// yang sudah keluar (TGL RESIGN di REKAP) tidak diingatkan lagi; tetap tampil di daftar supaya HRD klik "Lewati"
+function adminBelum() { return ((D && D.admin) || []).filter(function (x) { return x.status === 'BELUM' && !x.bpjsKeluar; }); }
 function chipAdmin(x) {
+  if (x.bpjsKeluar) return '<span class="st kurang">Sudah keluar · tidak perlu diadministrasi, klik Lewati</span>';
   var n = selisihHari(x.tglMasuk, D.hariIni);
   if (isNaN(n)) return '';
   if (n < 0) return '<span class="pil">Mulai kerja ' + (-n) + ' hari lagi</span>';
@@ -1209,25 +1216,96 @@ function chipAdmin(x) {
   if (n > BATAS_ADMIN) return '<span class="st belum">Terlambat · ' + n + ' hari sejak masuk</span>';
   return '<span class="st kurang">' + n + ' hari sejak masuk</span>';
 }
-var panelAdmin = null; // { id, jenis: 'selesai' | 'nomor' | 'unggah' }
-function namaSurat() { return (D && D.namaSurat) || ['Surat 1', 'Surat 2', 'Surat 3', 'Surat 4', 'Dokumen lain']; }
+var panelAdmin = null; // { id, jenis: 'selesai' | 'nomor' | 'unggah' | 'buat' }
+function namaSurat() { return (D && D.namaSurat) || ['Kesepakatan Bersama', 'Surat Pernyataan Pertama', 'Surat Pernyataan Kedua', 'Pelanggaran PHK', 'Dokumen lain']; }
 function jumlahNomor(x) { return (x.nomor || []).filter(Boolean).length; }
+/* nomor Kesepakatan Bersama: <urut romawi>/TR/US/<bulan romawi>/<tahun>, urut per tahun (sama dengan server) */
+function romawi(n) {
+  n = Math.floor(+n || 0); if (n < 1 || n > 3999) return '';
+  var a = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']], s = '';
+  a.forEach(function (p) { while (n >= p[0]) { s += p[1]; n -= p[0]; } });
+  return s;
+}
+function dariRomawi(s) {
+  s = String(s || '').toUpperCase(); if (!/^[IVXLCDM]+$/.test(s)) return 0;
+  var v = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 }, n = 0;
+  for (var i = 0; i < s.length; i++) n += v[s[i]] < (v[s[i + 1]] || 0) ? -v[s[i]] : v[s[i]];
+  return romawi(n) === s ? n : 0;
+}
+var POLA_NOMOR_KB = /^([IVXLCDM]+)\s*\/\s*TR\s*\/\s*US\s*\/\s*([IVXLCDM]+)\s*\/\s*(\d{4})$/i;
+function usulanNomorKlien(tgl, kecuali) {
+  var m = /^(\d{4})-(\d{2})-\d{2}$/.exec(tgl || ''); if (!m) return '';
+  var maks = 0;
+  (D.admin || []).forEach(function (x) { if (x.id === kecuali) return; var p = POLA_NOMOR_KB.exec(String((x.nomor || [])[0] || '').trim()); if (p && +p[3] === +m[1]) maks = Math.max(maks, dariRomawi(p[1])); });
+  return romawi(maks + 1) + '/TR/US/' + romawi(+m[2]) + '/' + m[1];
+}
 function htmlNomor(x) {
-  if (!jumlahNomor(x)) return '';
-  return '<div class="nomor-surat">' + namaSurat().slice(0, 4).map(function (n, i) {
-    return '<div><span>' + esc(n) + ':</span> ' + (x.nomor[i] ? '<b>' + esc(x.nomor[i]) + '</b>' : '<span>-</span>') + '</div>';
-  }).join('') + '</div>';
+  var ns = namaSurat(), isi = (x.nomor || []).map(function (n, i) { return n ? '<div><span>No. ' + esc(ns[i]) + ':</span> <b>' + esc(n) + '</b></div>' : ''; }).join('');
+  return isi ? '<div class="nomor-surat">' + isi + '</div>' : '';
 }
 function htmlFileTtd(x) {
-  if (!(x.file || []).length) return '';
-  return '<div class="file-ttd">' + x.file.map(function (f) {
+  var h = '';
+  if ((x.draf || []).length) h += '<div class="file-ttd"><span class="redup-3" style="width:100%">Surat siap cetak (Word) · dibuat ' + esc(x.draf[0].waktu) + '</span>' + x.draf.map(function (f) {
+    return '<span class="fl">' + ic('dokumen') + '<span>' + esc(f.jenis) + ' <small>' + esc(f.kb) + ' KB</small></span>' +
+      '<button onclick="adminLihat(\'' + esc(f.id) + '\')">Unduh</button></span>';
+  }).join('') + '</div>';
+  if ((x.file || []).length) h += '<div class="file-ttd"><span class="redup-3" style="width:100%">Surat yang sudah ditandatangani</span>' + x.file.map(function (f) {
     return '<span class="fl">' + ic('dokumen') + '<span>' + esc(f.jenis) + ' <small>' + esc(f.waktu) + ' · ' + esc(f.kb) + ' KB</small></span>' +
       '<button onclick="adminLihat(\'' + esc(f.id) + '\')">Lihat</button><button class="hapus" title="Hapus file (ke Sampah Drive)" onclick="adminHapusFile(\'' + esc(f.id) + '\',\'' + esc(x.id) + '\')">Hapus</button></span>';
   }).join('') + '</div>';
+  return h;
+}
+/** panel isian sebelum membuat 4 surat. Data pribadi yang sudah tersimpan tidak ditampilkan (hanya "tersimpan"). */
+function htmlPanelBuat(x) {
+  var id = esc(x.id), ds = x.ds || {}, tgl = x.tglMasuk;
+  function simpan(ada, bantu) { return ada ? '<span style="color:var(--hijau,#1a8f5a)">Sudah tersimpan</span> · isi hanya kalau mau diganti' : '<b>Belum ada</b> · ' + bantu; }
+  function f(id2, label, jenis, nilai, bantu, lebar, extra) {
+    return '<div class="fld"' + (lebar ? ' style="grid-column:span 2"' : '') + '><label for="' + id2 + '">' + label + '</label><input id="' + id2 + '" type="' + (jenis || 'text') + '" autocomplete="off" value="' + esc(nilai || '') + '"' + (extra || '') + '>' +
+      (bantu ? '<div class="bantu">' + bantu + '</div>' : '') + '</div>';
+  }
+  var nomor = (x.nomor || [])[0] || usulanNomorKlien(tgl, x.id);
+  return '<div class="panel-admin"><h4>Buat 4 surat: periksa isiannya</h4><div class="form-grid">' +
+    f('bNomor', 'Nomor Kesepakatan Bersama', 'text', nomor, (x.nomor || [])[0] ? 'Nomor yang sudah dipakai orang ini' : 'Otomatis: nomor berikutnya tahun ini. Boleh diganti.', 0, ' maxlength="40" data-usulan="' + esc((x.nomor || [])[0] ? '' : nomor) + '"') +
+    f('bTgl', 'Tanggal surat (tanda tangan)', 'date', tgl, 'Biasanya = tanggal masuk', 0, ' onchange="ubahTglBuat(\'' + id + '\')"') +
+    f('bBagian', 'Bagian', 'text', ds.bagian || '', 'Kesepakatan Bersama Pasal 1 &amp; 3, mis. Tim Store. Kosong = divisi (' + esc(x.divisi) + ')', 0, ' maxlength="60" placeholder="mis. Tim Store"') +
+    '<div class="fld"><label for="bMasa">Masa calon karyawan</label><select id="bMasa">' + [['12', '12 bulan (1 tahun)'], ['6', '6 bulan'], ['3', '3 bulan']].map(function (o) {
+      return '<option value="' + o[0] + '"' + ((ds.masaCalon || '12') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><div class="bantu">Pasal 8: ' + esc(tglIndo(tgl)) + ' s/d ...</div></div>' +
+    f('bLamaran', 'Tanggal surat lamaran', 'date', ds.tglLamaran, ds.tglLamaran ? '' : 'Kosong = titik-titik di surat') +
+    f('bAlamat', 'Alamat sesuai KTP', 'text', '', simpan(ds.alamat, 'isi, atau kosongkan untuk ditulis tangan'), 1, ' maxlength="300"') +
+    f('bTempat', 'Tempat lahir', 'text', '', simpan(ds.tempatLahir, 'kosong = ditulis tangan'), 0, ' maxlength="60"') +
+    f('bLahir', 'Tanggal lahir', 'date', '', simpan(ds.tglLahir, 'dicari di REKAP BPJS; kalau tidak ada, ditulis tangan')) +
+    f('bKtp', 'No KTP (NIK)', 'text', '', simpan(ds.ktp, 'dicari di REKAP BPJS; kalau tidak ada, ditulis tangan'), 0, ' inputmode="numeric" maxlength="20"') +
+    '</div><div id="bHasil" style="margin-top:10px"></div><div class="aksi-form" style="margin-top:12px"><span class="redup-3">' + ic('gembok') + 'Alamat &amp; NIK tidak ditampilkan di portal, langsung ditulis ke surat.</span>' +
+    '<button class="btn kecil" onclick="tutupPanelAdmin()">Batal</button><button class="btn kecil utama" id="bTombol" onclick="adminBuatSurat(\'' + id + '\')">' + ic('dokumen') + 'Buat 4 surat</button></div></div>';
+}
+function ubahTglBuat(id) {
+  var el = $('bNomor'); if (!el || !el.getAttribute('data-usulan') || el.value !== el.getAttribute('data-usulan')) return;
+  var u = usulanNomorKlien(nilaiEl('bTgl'), id); el.value = u; el.setAttribute('data-usulan', u);
+}
+function adminBuatSurat(id) {
+  var x = (D.admin || []).filter(function (k) { return k.id === id; })[0];
+  if (!x) return;
+  var isi = { nomor: nilaiEl('bNomor'), tglSurat: nilaiEl('bTgl'), bagian: nilaiEl('bBagian'), masaCalon: nilaiEl('bMasa'), tglLamaran: nilaiEl('bLamaran'),
+    alamat: nilaiEl('bAlamat'), tempatLahir: nilaiEl('bTempat'), tglLahir: nilaiEl('bLahir'), ktp: nilaiEl('bKtp') };
+  if (isi.nomor && !POLA_NOMOR_KB.test(isi.nomor)) { $('bHasil').innerHTML = pesan('salah', 'Format nomor: nomor romawi/TR/US/bulan romawi/tahun, mis. VII/TR/US/XII/2026.'); return; }
+  if (isi.ktp && isi.ktp.replace(/\D/g, '').length !== 16) { $('bHasil').innerHTML = pesan('salah', 'No KTP harus 16 angka.'); return; }
+  var ulang = (x.draf || []).length;
+  if (!confirm((ulang ? 'Buat ULANG 4 surat ' : 'Buat 4 surat untuk ') + x.nama + '?\n\nNomor Kesepakatan Bersama: ' + (isi.nomor || '(otomatis)') + '\nTanggal surat: ' + tglIndo(isi.tglSurat || x.tglMasuk) +
+    (ulang ? '\n\nSurat lama buatan portal dipindah ke Sampah Drive.' : '') + '\n\nFile Word disimpan di folder Google Drive karyawan ini.')) return;
+  $('bTombol').disabled = true; $('bHasil').innerHTML = '<span class="sedang">Membuat 4 surat... (sekitar 15 detik, jangan tutup halaman)</span>';
+  kirim('adminBuatSurat', { id: id, isi: isi }).then(function (r) {
+    if (!r.ok) { $('bTombol').disabled = false; $('bHasil').innerHTML = pesan('salah', esc(r.pesan)); return; }
+    panelAdmin = null;
+    hasilAdmin = pesan(r.kosong && r.kosong.length ? 'awas' : 'sukses', '<b>4 surat ' + esc(judulKecil(x.nama)) + '</b> sudah dibuat (Kesepakatan Bersama No. <b>' + esc(r.nomor) + '</b>). ' +
+      'Klik <b>Unduh</b> di bawah nama karyawan, cetak, minta tanda tangan, lalu <b>Unggah surat TTD</b>.' +
+      (r.kosong && r.kosong.length ? '<br><b>Masih titik-titik (ditulis tangan, atau isi lalu Buat ulang):</b> ' + esc(r.kosong.join(', ')) + '.' : ''), '<button class="btn kecil hantu" onclick="tutupHasilAdmin()">Tutup</button>');
+    muat();
+  });
 }
 function htmlPanelAdmin(x) {
   if (!panelAdmin || panelAdmin.id !== x.id) return '';
   var id = esc(x.id), j = panelAdmin.jenis;
+  if (j === 'buat') return htmlPanelBuat(x);
   if (j === 'unggah') {
     return '<div class="panel-admin"><h4>Unggah surat yang sudah ditandatangani</h4><div class="form-grid">' +
       '<div class="fld"><label for="uJenis">Surat</label><select id="uJenis">' + namaSurat().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select></div>' +
@@ -1236,10 +1314,12 @@ function htmlPanelAdmin(x) {
       '<div id="uHasil" style="margin-top:10px"></div><div class="aksi-form" style="margin-top:12px"><span class="redup-3">' + ic('gembok') + 'Tersimpan di Google Drive HRD, folder per karyawan.</span>' +
       '<button class="btn kecil" onclick="tutupPanelAdmin()">Batal</button><button class="btn kecil utama" id="uTombol" onclick="adminUnggah(\'' + id + '\')">' + ic('panah') + 'Unggah</button></div></div>';
   }
-  var judul = j === 'selesai' ? 'Tandai sudah diadministrasi: isi nomor suratnya' : 'Nomor surat';
-  return '<div class="panel-admin"><h4>' + judul + '</h4><div class="form-grid">' + namaSurat().slice(0, 4).map(function (n, i) {
-    return '<div class="fld"><label for="no' + i + '">Nomor ' + esc(n) + '</label><input id="no' + i + '" maxlength="80" autocomplete="off" value="' + esc((x.nomor || [])[i] || '') + '"></div>';
-  }).join('') + '</div><div id="noHasil" style="margin-top:10px"></div><div class="aksi-form" style="margin-top:12px">' +
+  var judul = j === 'selesai' ? 'Tandai sudah (surat dibuat di luar portal): isi nomor Kesepakatan Bersama' : 'Nomor Kesepakatan Bersama';
+  var no0 = (x.nomor || [])[0] || '';
+  return '<div class="panel-admin"><h4>' + judul + '</h4><div class="form-grid">' +
+    '<div class="fld"><label for="no0">Nomor ' + esc(namaSurat()[0]) + '</label><input id="no0" maxlength="80" autocomplete="off" value="' + esc(no0) + '" placeholder="' + esc(usulanNomorKlien(x.tglMasuk, x.id)) + '">' +
+    '<div class="bantu">Mis. ' + esc(usulanNomorKlien(x.tglMasuk, x.id)) + ' (nomor berikutnya). 3 surat lain tidak bernomor.</div></div>' +
+    '</div><div id="noHasil" style="margin-top:10px"></div><div class="aksi-form" style="margin-top:12px">' +
     '<button class="btn kecil" onclick="tutupPanelAdmin()">Batal</button>' +
     (j === 'selesai' ? '<button class="btn kecil utama" id="noTombol" onclick="simpanSelesai(\'' + id + '\')">' + ic('centang') + 'Simpan &amp; tandai sudah</button>'
       : '<button class="btn kecil utama" id="noTombol" onclick="simpanNomor(\'' + id + '\')">' + ic('centang') + 'Simpan nomor</button>') + '</div></div>';
@@ -1248,18 +1328,20 @@ function itemAdmin(x) {
   var id = esc(x.id), belum = x.status === 'BELUM', nNo = jumlahNomor(x), nFile = (x.file || []).length;
   var meta = '<span class="pil">Masuk <b>' + esc(tglIndo(x.tglMasuk)) + '</b></span>';
   if (belum) meta += chipAdmin(x);
-  else if (x.status === 'SUDAH') meta += '<span class="st lengkap">Sudah' + (x.cara === 'MANUAL' ? ' (manual)' : '') + ' · ' + esc(x.diubah) + '</span>';
+  else if (x.status === 'SUDAH') meta += '<span class="st lengkap">Sudah' + (x.cara === 'MANUAL' ? ' (manual)' : x.cara === 'PORTAL' ? ' (surat dari portal)' : '') + ' · ' + esc(x.diubah) + '</span>';
   else meta += '<span class="st kurang">Dilewati · ' + esc(x.diubah) + '</span>';
-  if (x.status !== 'DILEWATI') meta += '<span class="pil">Nomor surat ' + nNo + '/4</span><span class="pil">' + (nFile ? nFile + ' file TTD' : 'Belum ada file TTD') + '</span>';
+  if (x.status !== 'DILEWATI') meta += ((x.draf || []).length ? '<span class="st lengkap">4 surat dibuat</span>' : '') +
+    '<span class="pil">' + (nFile ? nFile + ' file TTD' : 'Belum ada file TTD') + '</span>';
   var sB = statusBpjs(x);
   if (sB) meta += '<span class="' + sB.kelas + '"' + (sB.judul ? ' title="' + esc(sB.judul) + '"' : '') + '>' + sB.teks + '</span>';
   if (x.folder) meta += '<a class="pil" href="' + esc(x.folder) + '" target="_blank" rel="noopener" title="Hanya bisa dibuka akun Google yang punya akses folder">Folder Drive ' + ic('keluarPanah') + '</a>';
   var tombol = '';
-  if (belum) tombol = '<button class="btn kecil" disabled title="Menyusul setelah format 4 surat dimasukkan">' + ic('dokumen') + 'Buat 4 surat</button>' +
-    '<button class="btn kecil utama" onclick="bukaPanelAdmin(\'' + id + '\',\'selesai\')">' + ic('centang') + 'Tandai sudah</button>' +
+  if (belum) tombol = '<button class="btn kecil utama" onclick="bukaPanelAdmin(\'' + id + '\',\'buat\')">' + ic('dokumen') + 'Buat 4 surat</button>' +
+    '<button class="btn kecil" onclick="bukaPanelAdmin(\'' + id + '\',\'selesai\')" title="Kalau suratnya dibuat di luar portal">' + ic('centang') + 'Tandai sudah</button>' +
     '<button class="btn kecil" onclick="bukaPanelAdmin(\'' + id + '\',\'unggah\')">' + ic('panah') + 'Unggah surat TTD</button>' +
     '<button class="btn kecil hantu" onclick="adminTandai(\'' + id + '\',\'DILEWATI\')">Lewati</button>';
-  else if (x.status === 'SUDAH') tombol = '<button class="btn kecil" onclick="bukaPanelAdmin(\'' + id + '\',\'nomor\')">Nomor surat</button>' +
+  else if (x.status === 'SUDAH') tombol = '<button class="btn kecil" onclick="bukaPanelAdmin(\'' + id + '\',\'buat\')">' + ic('dokumen') + ((x.draf || []).length ? 'Buat ulang surat' : 'Buat 4 surat') + '</button>' +
+    '<button class="btn kecil" onclick="bukaPanelAdmin(\'' + id + '\',\'nomor\')">Nomor surat</button>' +
     '<button class="btn kecil' + (nFile ? '' : ' utama') + '" onclick="bukaPanelAdmin(\'' + id + '\',\'unggah\')">' + ic('panah') + 'Unggah surat TTD</button>' +
     '<button class="btn kecil hantu" onclick="adminTandai(\'' + id + '\',\'BELUM\')">Kembalikan</button>';
   else tombol = '<button class="btn kecil hantu" onclick="adminTandai(\'' + id + '\',\'BELUM\')">Kembalikan</button>';
@@ -1273,15 +1355,16 @@ function itemAdmin(x) {
 function bukaPanelAdmin(id, jenis) {
   panelAdmin = { id: id, jenis: jenis }; gambar();
   var el = $('ad_' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  var f = $(jenis === 'unggah' ? 'uJenis' : 'no0'); if (f) f.focus();
+  var f = $(jenis === 'unggah' ? 'uJenis' : jenis === 'buat' ? 'bNomor' : 'no0'); if (f) f.focus();
 }
 function tutupPanelAdmin() { panelAdmin = null; gambar(); }
-function ambilNomor() { return [0, 1, 2, 3].map(function (i) { return nilaiEl('no' + i); }); }
+/** nomor surat 1 dari panel; nomor 2-4 lama (kalau pernah diisi) tetap */
+function ambilNomor(x) { var lama = (x && x.nomor) || []; return [nilaiEl('no0').toUpperCase(), lama[1] || '', lama[2] || '', lama[3] || '']; }
 function simpanSelesai(id) {
-  var x = (D.admin || []).filter(function (k) { return k.id === id; })[0], no = ambilNomor();
+  var x = (D.admin || []).filter(function (k) { return k.id === id; })[0];
   if (!x) return;
-  var kosong = namaSurat().slice(0, 4).filter(function (n, i) { return !no[i]; });
-  if (!confirm('Tandai ' + x.nama + ' sudah diadministrasi?' + (kosong.length ? '\n\nNomor yang belum diisi: ' + kosong.join(', ') + '. Bisa dilengkapi nanti lewat tombol "Nomor surat".' : ''))) return;
+  var no = ambilNomor(x);
+  if (!confirm('Tandai ' + x.nama + ' sudah diadministrasi (surat dibuat di luar portal)?' + (!no[0] ? '\n\nNomor Kesepakatan Bersama belum diisi. Bisa dilengkapi nanti lewat tombol "Nomor surat".' : ''))) return;
   $('noTombol').disabled = true; $('noHasil').innerHTML = '<span class="sedang">Menyimpan...</span>';
   kirim('adminTandai', { id: id, status: 'SUDAH', catatan: '', nomor: no }).then(function (r) {
     if (!r.ok) { $('noTombol').disabled = false; $('noHasil').innerHTML = pesan('salah', esc(r.pesan)); return; }
@@ -1293,7 +1376,7 @@ function simpanSelesai(id) {
 function simpanNomor(id) {
   var x = (D.admin || []).filter(function (k) { return k.id === id; })[0];
   $('noTombol').disabled = true; $('noHasil').innerHTML = '<span class="sedang">Menyimpan...</span>';
-  kirim('adminNomor', { id: id, nomor: ambilNomor() }).then(function (r) {
+  kirim('adminNomor', { id: id, nomor: ambilNomor(x) }).then(function (r) {
     if (!r.ok) { $('noTombol').disabled = false; $('noHasil').innerHTML = pesan('salah', esc(r.pesan)); return; }
     panelAdmin = null;
     hasilAdmin = pesan('sukses', 'Nomor surat <b>' + esc(judulKecil(x ? x.nama : r.nama)) + '</b> disimpan.', '<button class="btn kecil hantu" onclick="tutupHasilAdmin()">Tutup</button>');
@@ -1344,6 +1427,10 @@ function adminLihat(fileId) {
     var b = atob(r.data), a = new Uint8Array(b.length);
     for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
     var url = URL.createObjectURL(new Blob([a], { type: r.tipe }));
+    if (!/^(image\/|application\/pdf)/.test(r.tipe)) { // surat Word: langsung diunduh (browser tidak bisa menampilkan .docx)
+      var tl = document.createElement('a'); tl.href = url; tl.download = r.nama; document.body.appendChild(tl); tl.click(); tl.remove();
+      lapis.remove(); return;
+    }
     lapis.querySelector('.lihat-kepala b').textContent = r.nama;
     lapis.querySelector('.lihat-kepala').insertAdjacentHTML('beforeend', '<a class="btn kecil" href="' + url + '" download="' + esc(r.nama) + '">Unduh</a>');
     lapis.querySelector('.lihat-isi').innerHTML = /^image\//.test(r.tipe) ? '<img src="' + url + '" alt="' + esc(r.nama) + '">' :
@@ -1367,19 +1454,20 @@ function htmlAdmin() {
   var jb = bpjsJatuh();
   if (jb.length) h += pesan('awas', '<b>' + jb.length + ' karyawan baru sudah waktunya didaftarkan BPJS:</b> ' + esc(jb.map(function (x) { return judulKecil(x.nama); }).join(', ')) +
     '. Setelah terdaftar, isi kolom NAMA BPJS &amp; GAJI TERDAFTAR di REKAP, tanda ini hilang sendiri.');
-  var telat = belum.filter(function (x) { return selisihHari(x.tglMasuk, D.hariIni) > BATAS_ADMIN; }).length;
+  var telat = belum.filter(function (x) { return !x.bpjsKeluar && selisihHari(x.tglMasuk, D.hariIni) > BATAS_ADMIN; }).length;
 
   h += '<div class="kartu' + (telat ? ' awas-garis' : '') + '"><div class="kartu-kepala"><div class="ikon-kotak ' + (belum.length ? 'oranye' : '') + '">' + ic(belum.length ? 'awas' : 'centang') + '</div>' +
     '<div><h2>Belum diadministrasi (' + belum.length + ')</h2><p>Karyawan baru yang surat-surat masuk kerjanya belum dibuat' + (telat ? '. <b>' + telat + ' orang sudah lebih dari ' + BATAS_ADMIN + ' hari sejak masuk.</b>' : '.') + '</p></div></div>';
   if (!belum.length) h += '<div class="kosong"><div class="bulat">' + ic('centang') + '</div><h3>Semua karyawan baru sudah diadministrasi</h3><div class="redup">Karyawan yang ditambahkan lewat menu Masuk &amp; Keluar otomatis muncul di sini.</div></div>';
-  else h += pesan('info', 'Tombol <b>Buat 4 surat</b> aktif setelah format suratnya dimasukkan. Sementara, buat suratnya seperti biasa lalu klik <b>Tandai sudah</b> dan isi nomor suratnya. Surat yang sudah ditandatangani karyawan diunggah lewat <b>Unggah surat TTD</b>.') +
+  else h += pesan('info', 'Klik <b>Buat 4 surat</b>: portal mengisi 4 surat (Word) dari data karyawan + nomor Kesepakatan Bersama otomatis, simpan di Google Drive. Unduh, cetak, minta tanda tangan, lalu <b>Unggah surat TTD</b>. <b>Tandai sudah</b> hanya untuk surat yang dibuat di luar portal.') +
     '<div class="daftar-keluar">' + belum.map(itemAdmin).join('') + '</div>';
   h += '</div>';
 
   var diDaftar = {}; A.forEach(function (x) { if (x.status !== 'DILEWATI') diDaftar[x.nama] = 1; });
   h += '<div class="grid-2">';
-  h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak merah">' + ic('dokumen') + '</div><div><h2>4 surat administrasi</h2><p>Diisi otomatis dari data karyawan + isian HRD (nomor surat, dll).</p></div></div>' +
-    '<ul class="cek-list">' + namaSurat().slice(0, 4).map(function (n) { return '<li>' + ic('jam') + '<span>' + esc(n) + ': <span class="redup">format menyusul</span></span></li>'; }).join('') + '</ul>' +
+  var KET_SURAT = ['bernomor otomatis, masa calon karyawan, bagian', 'nama, umur, alamat', 'nama, TTL, No KTP, jabatan', 'daftar pelanggaran, tanpa isian'];
+  h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak merah">' + ic('dokumen') + '</div><div><h2>4 surat administrasi</h2><p>Diisi otomatis dari data karyawan + isian HRD, hasilnya file Word siap cetak.</p></div></div>' +
+    '<ul class="cek-list">' + namaSurat().slice(0, 4).map(function (n, i) { return '<li>' + ic('centang') + '<span>' + esc(n) + ' <span class="redup">· ' + esc(KET_SURAT[i]) + '</span></span></li>'; }).join('') + '</ul>' +
     '<div class="redup" style="font-size:12.5px;margin-top:auto">Surat yang sudah ditandatangani disimpan di Google Drive: <b>tahun masuk › bulan masuk › nama karyawan</b>.</div></div>';
   h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak">' + ic('tambahOrang') + '</div><div><h2>Masukkan ke daftar</h2><p>Untuk karyawan baru yang ditambahkan langsung di Sheet RAW DATA (bukan lewat portal).</p></div></div>' +
     '<datalist id="dlNamaAdmin">' + D.semuaNama.filter(function (n) { return !diDaftar[n]; }).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
@@ -1565,9 +1653,9 @@ function dataExcel(t) {
     var fl = [];
     A.forEach(function (x) { (x.file || []).forEach(function (f) { fl.push([x.nama, f.jenis, f.nama, f.tipe, Number(f.kb) || f.kb, f.waktu]); }); });
     return { nama: 'Administrasi', lembar: [
-      lembar('Administrasi', 'Administrasi karyawan baru', '', ['Nama', 'Posisi', 'Divisi', 'Wilayah', 'Tgl masuk', 'Status', 'Selesai / diubah', 'Cara'].concat(ns.slice(0, 4).map(function (n) { return 'No ' + n; }), ['Jumlah file TTD', 'Catatan', 'Daftar BPJS setelah', 'Mulai daftar BPJS', 'Status BPJS']),
-        A.map(function (x) { return [x.nama, x.posisi, x.divisi, x.wilayah, x.tglMasuk, ST[x.status] || x.status, x.diubah, x.cara === 'MANUAL' ? 'Manual' : x.cara].concat((x.nomor || ['', '', '', '']).slice(0, 4),
-          [(x.file || []).length, x.catatan, x.status === 'DILEWATI' ? '' : (x.bpjsBulan || '') + ' bulan', x.status === 'DILEWATI' ? '' : x.bpjsMulai, teksBpjsExcel(x)]); })),
+      lembar('Administrasi', 'Administrasi karyawan baru', '', ['Nama', 'Posisi', 'Divisi', 'Wilayah', 'Tgl masuk', 'Status', 'Selesai / diubah', 'Cara', 'No ' + ns[0], '4 surat dibuat portal', 'Jumlah file TTD', 'Catatan', 'Daftar BPJS setelah', 'Mulai daftar BPJS', 'Status BPJS'],
+        A.map(function (x) { return [x.nama, x.posisi, x.divisi, x.wilayah, x.tglMasuk, ST[x.status] || x.status, x.diubah, { MANUAL: 'Manual', PORTAL: 'Portal' }[x.cara] || x.cara, (x.nomor || [])[0] || '',
+          (x.draf || []).length ? 'Ya · ' + x.draf[0].waktu : '', (x.file || []).length, x.catatan, x.status === 'DILEWATI' ? '' : (x.bpjsBulan || '') + ' bulan', x.status === 'DILEWATI' ? '' : x.bpjsMulai, teksBpjsExcel(x)]; })),
       lembar('File surat TTD', 'Daftar file surat bertanda tangan di Google Drive', '', ['Nama karyawan', 'Surat', 'Nama file', 'Tipe', 'Ukuran (KB)', 'Diunggah'], fl)] };
   }
   return null;
