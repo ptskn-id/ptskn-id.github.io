@@ -1250,7 +1250,7 @@ function isiDariKtp(r, k) {
   if (namaBeda) p.cek.push('Nama yang terbaca di foto KTP: ' + k.nama + '. Cek ejaannya.');
   if (nikBeda && namaBeda) k = {}; // kemungkinan foto KTP orang lain: jangan isi apa pun
   if (k.tglLahir && r.tglLahir && k.tglLahir !== r.tglLahir) p.cek.push('Tanggal lahir yang terbaca di foto KTP: ' + tglIndo(k.tglLahir) + ', dari NIK: ' + tglIndo(r.tglLahir) + '. Pakai yang tertulis di KTP.');
-  [['tAlamat', k.alamat, 'alamat KTP'], ['tTempatLahir', k.tempatLahir, 'tempat lahir'], ['tLahir', k.tglLahir, 'tanggal lahir']].forEach(function (a) {
+  [['tAlamat', k.alamatKtp || k.alamat, 'alamat KTP'], ['tTempatLahir', k.tempatLahir, 'tempat lahir'], ['tLahir', k.tglLahir, 'tanggal lahir']].forEach(function (a) {
     if (!a[1] || nilaiEl(a[0])) return; // yang sudah diketik HRD tidak ditimpa
     $(a[0]).value = a[1]; $(a[0]).classList.add('terisi'); isi.push(a[2]);
   });
