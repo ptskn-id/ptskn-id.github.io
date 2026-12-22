@@ -255,6 +255,19 @@
   .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:#344054;box-shadow:0 0 0 4px rgba(16,24,40,.08)}
   .fld .bantu{font-size:12px;color:var(--teks-3);margin-top:4px}
   .fld.lebar{grid-column:1/-1}
+  .fld.pilih-nama{position:relative;grid-column:span 2}
+  .fld .terisi{border-color:#8fd19e;background:#f6fcf7}
+  .pilihan-nama{position:absolute;z-index:30;top:68px;left:0;right:0;background:#fff;border:1px solid #d0d5dd;border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.16);overflow:hidden}
+  .pilihan-nama .gulir{max-height:290px;overflow:auto;padding:6px}
+  .pilihan-nama .judul{padding:8px 10px 6px;font-size:12px;font-weight:600;color:var(--teks-2)}
+  .pilihan-nama .opsi{padding:9px 10px;border-radius:8px;cursor:pointer}
+  .pilihan-nama .opsi:hover,.pilihan-nama .opsi.sorot{background:#f2f4f7}
+  .pilihan-nama .opsi b{display:block;font-size:13.5px;font-weight:600}
+  .pilihan-nama .opsi span{display:block;font-size:12px;color:var(--teks-3);margin-top:1px}
+  .pilihan-nama .opsi span.awas-t{color:#7a4b00}
+  .pilihan-nama .kosong-t{padding:10px;font-size:13px;color:var(--teks-2)}
+  .pilihan-nama .kaki{display:flex;align-items:center;gap:10px;border-top:1px solid #eaecf0;padding:8px 12px;font-size:12px;color:var(--teks-3)}
+  .pilihan-nama .kaki button{margin-left:auto}
   .bagian-form{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;margin:22px 0 12px;color:var(--teks)}
   .bagian-form:first-child{margin-top:0}
   .bagian-form::after{content:"";flex:1;height:1px;background:var(--garis)}
@@ -363,6 +376,7 @@
     .ringkas-saring .kanan .btn{width:100%}
     .prog{min-width:110px}
     .pesan{flex-wrap:wrap}
+    #formTambah .fld{grid-column:1/-1!important}
     .pesan .isi-pesan{flex:1 1 calc(100% - 40px)}
     .pesan .btn{margin-left:30px}
     .chip-waktu{white-space:nowrap}
@@ -502,7 +516,7 @@ function kirim(aksi, data) {
     });
   });
 }
-var AKSI_BACA = ['masuk', 'data', 'detail', 'adminDataSurat', 'adminLihat'];
+var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'adminDataSurat', 'adminLihat'];
 function hubungi(data, sisa) {
   return fetch(SERVER, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
     .then(function (r) { return r.json(); })
@@ -1007,8 +1021,7 @@ function htmlHasil(jenis, r) {
     '<div><h2>' + esc(judul) + '</h2><p>' + (gagal ? 'Ada langkah yang gagal (merah): kerjakan manual di Sheet-nya.' : perluCek ? 'Ada yang perlu dicek (kuning).' : 'Semua langkah berhasil.') + '</p></div>' +
     '<div class="kanan"><button class="btn kecil hantu" onclick="tutupHasil()">Tutup</button></div></div>' + htmlLangkah(l);
   if (jenis === 'tambah') {
-    var wa = 'Halo ' + judulKecil(r.nama) + ', selamat bergabung di PT SKN!\n\nMohon isi Database Karyawan lewat link berikut (NIK, rekening, kontak darurat, foto KTP):\n' + LINK_FORM + '\n\nTerima kasih.';
-    h += '<div class="aksi-form" style="justify-content:flex-start"><button class="btn kecil" data-teks="' + esc(wa) + '" onclick="salinTeks(this)">' + ic('pesan') + 'Salin pesan WA untuk karyawan baru</button>' +
+    h += '<div class="aksi-form" style="justify-content:flex-start">' + (r.sudahIsi ? '' : '<button class="btn kecil" data-teks="' + esc(teksWaLink(judulKecil(r.nama))) + '" onclick="salinTeks(this)">' + ic('pesan') + 'Salin pesan WA untuk karyawan baru</button>') +
       '<button class="btn kecil" onclick="hasilInout=\'\';pilihTab(\'admin\')">' + ic('dokumen') + 'Lanjut administrasi</button><span id="infoSalin" class="redup"></span></div>';
   }
   return h + '</div>';
@@ -1073,6 +1086,7 @@ function htmlInout() {
 
 function htmlFormTambah() {
   var k = D.karyawan;
+  isianPilih = null; ambilIsian = false; tokenIsian++;
   function dl(id, arr) { return '<datalist id="' + id + '">' + uniq(arr).map(function (v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>'; }
   function inp(id, label, wajib, jenis, daftar, bantu, mode) {
     return '<div class="fld"><label for="' + id + '">' + label + (wajib ? '<span class="wajib">*</span>' : '') + '</label><input id="' + id + '" type="' + (jenis || 'text') + '"' +
@@ -1087,7 +1101,9 @@ function htmlFormTambah() {
   h += dl('dlPosisi', k.map(function (x) { return x.posisi; })) + dl('dlDivisi', k.map(function (x) { return x.divisi; })) +
     dl('dlWilayah', k.map(function (x) { return x.wilayah; })) + dl('dlRegion', k.map(function (x) { return x.region; })) + dl('dlLeader', D.semuaNama);
   h += '<div class="bagian-form">Data kerja</div><div class="form-grid">' +
-    '<div class="fld" style="grid-column:span 2"><label for="tNama">Nama lengkap (sesuai KTP)<span class="wajib">*</span></label><input id="tNama" autocomplete="off"></div>' +
+    '<div class="fld pilih-nama" id="kotakNama"><label for="tNama">Nama lengkap (sesuai KTP)<span class="wajib">*</span></label>' +
+    '<input id="tNama" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pilihanNama" placeholder="Pilih atau ketik nama" oninput="namaDiketik()" onfocus="bukaPilihan()" onclick="bukaPilihan()" onkeydown="tombolPilihan(event)">' +
+    '<div class="pilihan-nama sembunyi" id="pilihanNama"></div><div class="bantu">Klik untuk memilih yang sudah isi link data diri. <button type="button" class="tautan-btn" data-teks="' + esc(teksWaLink('')) + '" onclick="salinTeks(this)">Salin pesan WA berisi link</button> <span id="infoSalin"></span></div></div>' +
     inp('tTgl', 'Tanggal masuk', 1, 'date') +
     inp('tPosisi', 'Posisi', 1, 'text', 'dlPosisi', 'mis. SCL 2, STAF GUDANG') + inp('tDivisi', 'Divisi', 1, 'text', 'dlDivisi', 'mis. HP, GUDANG, STORE') +
     inp('tWilayah', 'Wilayah', 1, 'text', 'dlWilayah') + inp('tRegion', 'Region', 1, 'text', 'dlRegion', 'mis. UTARA, TENGAH, TIMUR 1') +
@@ -1096,6 +1112,7 @@ function htmlFormTambah() {
     '<div class="fld"><label for="tBpjsBulan">Daftar BPJS setelah</label><select id="tBpjsBulan" onchange="petunjukBpjs()">' +
     '<option value="">Otomatis dari posisi</option><option value="1">1 bulan bekerja</option><option value="3">3 bulan bekerja</option></select>' +
     '<div class="bantu" id="bantuBpjs">Penjualan (SCL/SALES/ASM/RGM) 1 bulan, divisi lain 3 bulan</div></div></div>';
+  h += '<div id="infoIsian" style="margin-top:14px"></div>';
   h += '<div class="bagian-form">Data pribadi untuk catatan IN/OUT &amp; BPJS <small>boleh menyusul</small></div><div class="form-grid">' +
     sel('tJk', 'Jenis kelamin', ['', 'L', 'P'], ['-', 'Laki-laki (L)', 'Perempuan (P)']) + sel('tAgama', 'Agama', [''].concat(AGAMA_OPS)) +
     inp('tLahir', 'Tanggal lahir', 0, 'date') + inp('tKtp', 'No KTP (NIK)', 0, 'text', null, '16 angka', 'numeric') +
@@ -1111,6 +1128,118 @@ function htmlFormTambah() {
   return h;
 }
 function bukaFormTambah() { formTambahBuka = true; hasilInout = ''; gambar(); var f = $('formTambah'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); $('tNama').focus(); } }
+/* ---- pilihan nama dari link data diri (Database Karyawan) ---- */
+var isianPilih = null, ambilIsian = false, tokenIsian = 0, sorotPilihan = -1;
+var ISIAN_PRIBADI = ['tJk', 'tAgama', 'tLahir', 'tKtp', 'tNpwp', 'tPtkp', 'tAlamat', 'tTempatLahir', 'tLamaran'];
+function teksWaLink(nama) {
+  return 'Halo' + (nama ? ' ' + nama : '') + ', selamat bergabung di PT SKN!\n\nMohon isi Database Karyawan lewat link berikut (NIK, rekening, kontak darurat, foto KTP):\n' + LINK_FORM + '\n\nTerima kasih.';
+}
+function daftarIsian() {
+  var c = (isianPilih && samaNama(isianPilih.nama, nilaiEl('tNama')) ? '' : nilaiEl('tNama')).toUpperCase();
+  return D.tanpaPasangan.filter(function (s) { return s.nama && s.kunci && (!c || s.nama.toUpperCase().indexOf(c) >= 0); })
+    .sort(function (a, b) { return (a.lama ? 1 : 0) - (b.lama ? 1 : 0) || (b.urut || 0) - (a.urut || 0); });
+}
+function gambarPilihan() {
+  var el = $('pilihanNama'); if (!el) return;
+  var l = daftarIsian(), c = nilaiEl('tNama'), h = '';
+  if (sorotPilihan >= l.length) sorotPilihan = l.length - 1;
+  if (l.length) {
+    h = '<div class="judul">Sudah isi link data diri, belum terdaftar (' + l.length + ')</div>' + l.map(function (s, i) {
+      return '<div class="opsi' + (i === sorotPilihan ? ' sorot' : '') + '" role="option" id="opsi' + i + '" aria-selected="' + (i === sorotPilihan) + '" data-kunci="' + esc(s.kunci) + '" onclick="pilihIsian(this.getAttribute(\'data-kunci\'))"><b>' + esc(s.nama) + '</b>' +
+        '<span>' + esc([s.divisi, s.diisi ? 'diisi ' + s.diisi : ''].filter(Boolean).join(' · ')) + '</span>' +
+        (s.lama ? '<span class="awas-t">NIK sudah ada di REKAP BPJS, kemungkinan karyawan lama</span>' : s.mirip ? '<span class="awas-t">Mirip ' + esc(s.mirip) + ' yang sudah ada di RAW DATA</span>' : '') + '</div>';
+    }).join('');
+  } else {
+    var ada = c && D.karyawan.filter(function (x) { return x.namaDb && x.namaDb.toUpperCase().indexOf(c.toUpperCase()) >= 0; })[0];
+    h = '<div class="kosong-t">' + (ada ? 'Isian <b>' + esc(ada.namaDb) + '</b> sudah terpasang ke <b>' + esc(ada.nama) + '</b> di RAW DATA. Kalau orangnya beda, lepas dulu di menu Cocokkan Nama.'
+      : c ? 'Tidak ada isian link dengan nama ini. Boleh lanjut ketik manual, atau minta orangnya isi link dulu.' : 'Belum ada karyawan baru yang isi link data diri. Kirim link-nya dulu, atau ketik manual.') + '</div>';
+  }
+  el.innerHTML = '<div class="gulir" role="listbox" aria-label="Nama dari link data diri">' + h + '</div><div class="kaki"><span id="infoDaftar">Baru saja diisi? Perbarui dulu.</span><button type="button" class="btn kecil" id="tbDaftar" onclick="perbaruiPilihan()">Perbarui daftar</button></div>';
+}
+function bukaPilihan() {
+  var el = $('pilihanNama'); if (!el || !el.classList.contains('sembunyi')) return;
+  sorotPilihan = -1; gambarPilihan(); el.classList.remove('sembunyi'); $('tNama').setAttribute('aria-expanded', 'true');
+}
+function tutupPilihan() {
+  var el = $('pilihanNama'); if (!el) return;
+  el.classList.add('sembunyi'); $('tNama').setAttribute('aria-expanded', 'false'); $('tNama').removeAttribute('aria-activedescendant');
+}
+document.addEventListener('mousedown', function (e) { var k = $('kotakNama'); if (k && !k.contains(e.target)) tutupPilihan(); });
+function tombolPilihan(e) {
+  if (e.key === 'Escape' || e.key === 'Tab') { tutupPilihan(); return; }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return;
+  var l = daftarIsian();
+  if (e.key === 'Enter') { if (sorotPilihan >= 0 && l[sorotPilihan] && !$('pilihanNama').classList.contains('sembunyi')) { e.preventDefault(); pilihIsian(l[sorotPilihan].kunci); } return; }
+  e.preventDefault(); bukaPilihan();
+  if (!l.length) return;
+  sorotPilihan = (sorotPilihan + (e.key === 'ArrowDown' ? 1 : -1) + l.length + (sorotPilihan < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length;
+  gambarPilihan();
+  $('tNama').setAttribute('aria-activedescendant', 'opsi' + sorotPilihan);
+  $('opsi' + sorotPilihan).scrollIntoView({ block: 'nearest' });
+}
+function perbaruiPilihan() {
+  $('tbDaftar').disabled = true; $('infoDaftar').textContent = 'Memuat...';
+  kirim('data').then(function (r) {
+    if (r.ok) D = r;
+    if (!$('pilihanNama')) return;
+    gambarPilihan();
+    $('infoDaftar').textContent = r.ok ? 'Daftar sudah terbaru.' : r.pesan;
+  });
+}
+function namaDiketik() {
+  sorotPilihan = -1;
+  if ($('pilihanNama').classList.contains('sembunyi')) bukaPilihan(); else gambarPilihan();
+  if (isianPilih && isianPilih.siap) infoIsian();
+}
+function namaBergeser() { return !!isianPilih && !samaNama(isianPilih.nama, nilaiEl('tNama')); }
+/** buang data orang yang dipilih sebelumnya, supaya NIK orang lain tidak pernah tertinggal */
+function kosongkanIsian() {
+  tokenIsian++; ambilIsian = false;
+  if (isianPilih) {
+    ISIAN_PRIBADI.forEach(function (id) { $(id).value = ''; });
+    ['tTgl', 'tPosisi', 'tDivisi'].forEach(function (id) { if (isianPilih.kerja[id] && $(id).value === isianPilih.kerja[id]) $(id).value = ''; });
+    Array.prototype.forEach.call(document.querySelectorAll('#formTambah .terisi'), function (e) { e.classList.remove('terisi'); });
+    petunjukBpjs();
+  }
+  isianPilih = null; $('infoIsian').innerHTML = '';
+}
+function pilihIsian(kunci) {
+  var s = D.tanpaPasangan.filter(function (x) { return x.kunci === kunci; })[0]; if (!s) return;
+  kosongkanIsian(); tutupPilihan();
+  $('tNama').value = s.nama;
+  isianPilih = { kunci: kunci, nama: s.nama, mirip: s.mirip, lama: s.lama, kerja: {} };
+  var t = tokenIsian; ambilIsian = true;
+  $('infoIsian').innerHTML = '<span class="sedang">Mengambil data diri ' + esc(judulKecil(s.nama)) + '...</span>';
+  kirim('isianBaru', { kunci: kunci }).then(function (r) {
+    if (t !== tokenIsian || !$('infoIsian')) return; // sudah pilih orang lain / form ditutup
+    ambilIsian = false;
+    if (!r.ok) { isianPilih = null; $('infoIsian').innerHTML = pesan('salah', 'Data diri belum terisi: ' + esc(r.pesan)); return; }
+    var isi = [];
+    function pasang(id, nilai, label) { if (!nilai) return; $(id).value = nilai; if ($(id).value !== nilai) return; $(id).classList.add('terisi'); isi.push(label); }
+    pasang('tNama', r.nama, 'nama'); pasang('tKtp', r.ktp, 'NIK'); pasang('tJk', r.jk, 'jenis kelamin'); pasang('tAgama', r.agama, 'agama');
+    pasang('tLahir', r.tglLahir, 'tanggal lahir (dibaca dari NIK)'); pasang('tNpwp', r.npwp, 'NPWP'); pasang('tPtkp', r.ptkp, 'status PTKP');
+    // nama divisi di link tidak selalu sama dengan RAW DATA: hanya diisi kalau persis sama
+    var div = uniq(D.karyawan.map(function (x) { return x.divisi; })).filter(function (d) { return samaNama(d, r.divisi); })[0];
+    [['tTgl', r.tglMasuk, 'tanggal masuk'], ['tPosisi', r.posisi, 'posisi'], ['tDivisi', div, 'divisi']].forEach(function (a) {
+      if (a[1] && !nilaiEl(a[0])) { pasang(a[0], a[1], a[2]); isianPilih.kerja[a[0]] = $(a[0]).value; }
+    });
+    isianPilih.nama = r.nama; isianPilih.isi = isi; isianPilih.cek = r.cek || []; isianPilih.divisi = div ? '' : r.divisi; isianPilih.siap = true;
+    petunjukBpjs(); infoIsian();
+  });
+}
+function infoIsian() {
+  var p = isianPilih, el = $('infoIsian'); if (!p || !el) return;
+  if (namaBergeser()) {
+    el.innerHTML = pesan('awas', 'Nama sudah diubah, tapi NIK &amp; data pribadi di bawah masih milik <b>' + esc(p.nama) + '</b>. Kalau orangnya beda, kosongkan dulu.', '<button type="button" class="btn kecil" onclick="kosongkanIsian()">Kosongkan data</button>');
+    return;
+  }
+  var cek = p.cek.slice();
+  if (p.divisi) cek.push('Divisi di link: ' + p.divisi + '. Pilih divisi yang sesuai RAW DATA.');
+  if (p.lama) cek.push('NIK ini sudah ada di REKAP BPJS, kemungkinan karyawan lama. Pastikan memang masuk lagi.');
+  else if (p.mirip) cek.push('Mirip ' + p.mirip + ' yang sudah ada di RAW DATA. Kalau orangnya sama, jangan ditambah; pasangkan di menu Cocokkan Nama.');
+  el.innerHTML = pesan('sukses', '<b>Terisi dari link data diri:</b> ' + esc(p.isi.join(', ')) + '. Cocokkan dengan KTP.<br>Tidak ada di link, isi sendiri: posisi &amp; penempatan, tanggal masuk, gaji, alamat KTP, tempat lahir.') +
+    (cek.length ? pesan('awas', cek.map(esc).join('<br>')) : '');
+}
 function tutupFormTambah() {
   if (nilaiEl('tNama') && !confirm('Tutup form? Isian yang sudah diketik akan hilang.')) return;
   formTambahBuka = false; gambar();
@@ -1119,18 +1248,20 @@ function simpanTambah() {
   var isi = { nama: nilaiEl('tNama'), tglMasuk: nilaiEl('tTgl'), posisi: nilaiEl('tPosisi'), divisi: nilaiEl('tDivisi'), wilayah: nilaiEl('tWilayah'), region: nilaiEl('tRegion'),
     leader: nilaiEl('tLeader'), level: nilaiEl('tLevel'), pt: nilaiEl('tPt'), jk: nilaiEl('tJk'), agama: nilaiEl('tAgama'), tglLahir: nilaiEl('tLahir'),
     ktp: nilaiEl('tKtp'), npwp: nilaiEl('tNpwp'), ptkp: nilaiEl('tPtkp'), gaji: nilaiEl('tGaji'), tunjangan: nilaiEl('tTunj'), gajiBpjs: nilaiEl('tGajiBpjs'),
+    sudahIsi: !!isianPilih || D.tanpaPasangan.some(function (s) { return samaNama(s.nama, nilaiEl('tNama')); }),
     bpjsBulan: nilaiEl('tBpjsBulan'), alamat: nilaiEl('tAlamat'), tempatLahir: nilaiEl('tTempatLahir'), tglLamaran: nilaiEl('tLamaran'), masaCalon: nilaiEl('tMasaCalon') };
   var wajib = [['nama', 'nama lengkap'], ['tglMasuk', 'tanggal masuk'], ['posisi', 'posisi'], ['divisi', 'divisi'], ['wilayah', 'wilayah'], ['region', 'region']]
     .filter(function (w) { return !isi[w[0]]; }).map(function (w) { return w[1]; });
   var salah = '';
-  if (wajib.length) salah = 'Wajib diisi: ' + wajib.join(', ') + '.';
+  if (ambilIsian) salah = 'Tunggu sebentar, data diri masih diambil.';
+  else if (wajib.length) salah = 'Wajib diisi: ' + wajib.join(', ') + '.';
   else if (isi.ktp && isi.ktp.replace(/\D/g, '').length !== 16) salah = 'No KTP harus 16 angka.';
   else if (isi.gajiBpjs && (Number(isi.gajiBpjs.replace(/\D/g, '')) < 500000 || Number(isi.gajiBpjs.replace(/\D/g, '')) > 100000000)) salah = 'Cek gaji pendaftaran BPJS (antara 500.000 dan 100.000.000).';
   else if (isi.leader && D.semuaNama.indexOf(isi.leader.toUpperCase()) < 0 && D.semuaNama.indexOf(isi.leader) < 0) salah = 'Leader "' + isi.leader + '" tidak ada di RAW DATA. Pilih dari daftar atau kosongkan.';
   else if (D.semuaNama.some(function (n) { return samaNama(n, isi.nama); })) salah = 'Nama "' + isi.nama.toUpperCase() + '" sudah ada di RAW DATA.';
   if (salah) { $('hasilTambah').innerHTML = pesan('salah', esc(salah)); return; }
   var blnB = bulanBpjs(isi.posisi, isi.bpjsBulan);
-  if (!confirm('Tambahkan karyawan baru?\n\n' + isi.nama.toUpperCase() + '\n' + isi.posisi.toUpperCase() + ' · ' + isi.divisi.toUpperCase() + ' · ' + isi.wilayah.toUpperCase() + '\nMasuk ' + tglIndo(isi.tglMasuk) +
+  if (!confirm((namaBergeser() ? 'PERHATIAN: NIK & data pribadi diambil dari isian ' + isianPilih.nama + ', tapi namanya sudah diubah.\n\n' : '') + 'Tambahkan karyawan baru?\n\n' + isi.nama.toUpperCase() + '\n' + isi.posisi.toUpperCase() + ' · ' + isi.divisi.toUpperCase() + ' · ' + isi.wilayah.toUpperCase() + '\nMasuk ' + tglIndo(isi.tglMasuk) +
     '\nDaftar BPJS setelah ' + blnB + ' bulan = mulai ' + tglIndo(tambahBulanTgl(isi.tglMasuk, blnB)) +
     '\n\nAkan ditulis ke: data IN/OUT (KARYAWAN BARU), RAW DATA, MASTER CUTI, REKAP BPJS.')) return;
   var tb = $('tbTambah'); tb.disabled = true;
