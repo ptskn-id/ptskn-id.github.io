@@ -60,6 +60,16 @@
   .ktp-info.gagal { background:#f3f4f6; border-color:#d1d5db; color:#374151; }
   .otomatis { background:#fffbea !important; }
   .pil label.otomatis { border-color:#e0b84a; }
+  .catat-auto { color:#8a5a00; font-weight:600; }
+  #tanyaNama { position:fixed; inset:0; background:rgba(20,28,46,.6); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  #tanyaNama[hidden] { display:none; }
+  #tanyaNama .kotak { background:#fff; border-radius:12px; padding:20px 18px; max-width:440px; width:100%; max-height:92vh; overflow:auto; }
+  #tanyaNama h2 { margin:0 0 6px; font-size:19px; color:var(--navy2); }
+  #tanyaNama p { margin:0 0 12px; font-size:15px; }
+  #tanyaNama button { display:block; width:100%; text-align:left; font:inherit; padding:12px 14px; margin-bottom:10px; border:1.5px solid var(--navy2); border-radius:9px; background:#fff; color:#1c2433; cursor:pointer; }
+  #tanyaNama button b { display:block; font-size:17px; overflow-wrap:anywhere; }
+  #tanyaNama button.utama { background:var(--navy2); color:#fff; }
+  #tanyaNama button.balik { border-color:#cbd2dc; text-align:center; margin-bottom:0; }
   .setuju { display:flex; gap:10px; align-items:flex-start; font-size:14px; }
   .setuju input { width:20px; height:20px; margin-top:2px; accent-color:var(--navy2); flex:none; }
   #kirim { width:100%; font:inherit; font-weight:700; font-size:17px; padding:15px; border:0; border-radius:9px; background:var(--navy2); color:#fff; cursor:pointer; letter-spacing:.3px; }
@@ -121,8 +131,9 @@
       </div>
       <div class="f" data-k="nama">
         <label class="j" for="nama">Nama lengkap (sesuai KTP) <span class="wajib">*</span></label>
-        <input type="text" id="nama" autocomplete="name" autocapitalize="characters">
-        <div class="salah">Nama lengkap wajib diisi.</div>
+        <input type="text" id="nama" autocomplete="off" autocapitalize="characters">
+        <div class="bantu catat-auto" id="namaCatat" hidden></div>
+        <div class="salah">Nama lengkap wajib diisi, huruf saja (tanpa angka), sama dengan KTP.</div>
       </div>
       <div class="f" data-k="nik">
         <label class="j" for="nik">NIK (16 angka di KTP) <span class="wajib">*</span></label>
@@ -277,7 +288,7 @@
         <input type="text" id="an" autocapitalize="characters" autocomplete="off">
         <button type="button" class="tombol-kecil" id="anSama">Sama dengan nama saya</button>
         <div class="bantu">Tulis persis seperti nama pemilik di buku tabungan.</div>
-        <div class="salah">Nama pemilik rekening (a/n) wajib diisi.</div>
+        <div class="salah">Isi NAMA pemilik rekening (huruf saja), bukan nomor rekening.</div>
       </div>
     </section>
 
@@ -333,6 +344,10 @@
 
     <button type="submit" id="kirim">Kirim Data</button>
   </form>
+
+  <div id="tanyaNama" role="dialog" aria-modal="true" aria-labelledby="tanyaJudul" hidden>
+    <div class="kotak"><h2 id="tanyaJudul"></h2><p id="tanyaTeks"></p><div id="tanyaPilihan"></div></div>
+  </div>
 
   <div id="selesai">
     <div class="cek">&#10003;</div>
@@ -405,7 +420,7 @@ $('foto').addEventListener('change', function () {
 });
 // ---------- Baca KTP otomatis: isi kolom yang masih kosong / yang sebelumnya terisi otomatis ----------
 var NAMA_KOLOM = { nik: 'NIK', nama: 'nama', jk: 'jenis kelamin', agama: 'agama', darah: 'golongan darah', nikah: 'status pernikahan', alamat: 'alamat rumah orang tua' };
-var nomorBaca = 0;
+var nomorBaca = 0, namaKtp = ''; // namaKtp = nama yang terbaca dari foto KTP terakhir
 function isiTeks(el, v) {
   if (!v || !(el.value === '' || el.classList.contains('otomatis'))) return false;
   el.value = v;
@@ -427,10 +442,12 @@ function isiRadio(nama, v) {
 }
 function bacaKtpOtomatis(foto) {
   var info = $('ktpInfo'), no = ++nomorBaca;
+  namaKtp = '';
   info.hidden = false; info.className = 'ktp-info'; info.textContent = 'Membaca data KTP... (beberapa detik)';
   panggil({ aksi: 'bacaKtp', foto: foto }).then(function (r) {
     if (no !== nomorBaca) return; // sudah ganti foto lagi
     var d = (r && r.ok && r.data) || {}, terisi = [];
+    namaKtp = bersih(d.nama).toUpperCase();
     if (isiTeks($('nik'), d.nik)) terisi.push('nik');
     if (isiTeks($('nama'), d.nama)) terisi.push('nama');
     if (isiRadio('jk', d.jk)) terisi.push('jk');
@@ -460,6 +477,54 @@ document.addEventListener('change', function (e) {
   if (e.target.type === 'radio') document.querySelectorAll('input[name="' + e.target.name + '"]').forEach(function (r) { r.closest('label').classList.remove('otomatis'); });
   else if (e.target.classList) e.target.classList.remove('otomatis');
 });
+// ---------- Isi otomatis browser (Chrome/HP) bisa mengganti nama & alamat dengan data akun Google: DITOLAK ----------
+// Isian terakhir yang sah (diketik sendiri / dari KTP / dari tombol) dikembalikan.
+var JAGA = ['nama', 'ibu', 'ortuNama', 'd2Nama', 'an', 'alamatOrtu', 'alamatKini'], sah = {};
+function diisiBrowser(el) {
+  try { if (el.matches(':autofill')) return true; } catch (e) {}
+  try { return el.matches(':-webkit-autofill'); } catch (e) { return false; }
+}
+function periksaAuto(id) {
+  var el = $(id);
+  if (!diisiBrowser(el)) { sah[id] = { v: el.value, o: el.classList.contains('otomatis') }; return; }
+  var s = sah[id] || { v: '', o: false }, ganti = el.value !== s.v;
+  el.value = ''; el.value = s.v;
+  el.classList.toggle('otomatis', s.o);
+  if (id === 'nama' && ganti) {
+    $('namaCatat').textContent = s.v ? 'Isian otomatis dari HP ditolak. Nama tetap: ' + s.v : 'Isian otomatis dari HP ditolak. Ketik nama sesuai KTP.';
+    $('namaCatat').hidden = false;
+  }
+}
+JAGA.forEach(function (id) {
+  ['input', 'change', 'blur'].forEach(function (ev) {
+    $(id).addEventListener(ev, function () { setTimeout(function () { periksaAuto(id); }, 0); });
+  });
+});
+function periksaAutoSemua() { JAGA.forEach(periksaAuto); }
+
+// ---------- Sebelum kirim: nama WAJIB dipastikan sama dengan KTP ----------
+function samakan(s) { return bersih(s).toUpperCase().replace(/[^A-Z]/g, ''); }
+function tanyaNama(nama, lanjut) {
+  var beda = namaKtp && samakan(namaKtp) !== samakan(nama), w = $('tanyaPilihan');
+  $('tanyaJudul').textContent = beda ? 'Nama berbeda dengan KTP' : 'Cek nama Anda dulu';
+  $('tanyaTeks').textContent = beda ? 'Nama yang tertulis tidak sama dengan yang terbaca di foto KTP. Pilih yang persis sama dengan KTP.'
+    : 'Pastikan sama persis dengan yang tercetak di KTP, bukan nama panggilan atau nama akun HP.';
+  w.textContent = '';
+  function tombol(ket, isi, kelas, fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = kelas;
+    b.appendChild(document.createTextNode(ket));
+    if (isi) { var t = document.createElement('b'); t.textContent = isi; b.appendChild(t); }
+    b.addEventListener('click', function () { $('tanyaNama').hidden = true; fn(); });
+    w.appendChild(b);
+  }
+  if (beda) {
+    tombol('Yang terbaca di KTP:', namaKtp, '', function () { lanjut(namaKtp); });
+    tombol('Yang tertulis di form:', bersih(nama).toUpperCase(), '', function () { lanjut(nama); });
+  } else tombol('Ya, sesuai KTP. Kirim atas nama:', bersih(nama).toUpperCase(), 'utama', function () { lanjut(nama); });
+  tombol('Salah, saya betulkan dulu', '', 'balik', function () { $('nama').scrollIntoView({ block: 'center' }); $('nama').focus(); });
+  $('tanyaNama').hidden = false;
+  w.firstChild.focus();
+}
 function kecilkan(file) {
   return new Promise(function (ok, gagal) {
     var url = URL.createObjectURL(file);
@@ -524,7 +589,7 @@ function aturPasangan() {
 }
 document.querySelectorAll('input[name="nikah"], input[name="jk"]').forEach(function (r) { r.addEventListener('change', aturPasangan); });
 $('anSama').addEventListener('click', function () {
-  $('an').value = bersih($('nama').value).toUpperCase();
+  $('an').value = bersih($('nama').value).toUpperCase(); periksaAuto('an');
   if ($('an').value) tandai('an', false);
 });
 $('samaOrtu').addEventListener('click', function () {
@@ -556,7 +621,7 @@ function hpRapi(s) { return String(s == null ? '' : s).replace(/[^\d+]/g, '').re
 function periksaForm(d) {
   var g = {};
   if (!bersih(d.divisi)) g.divisi = 1;
-  if (bersih(d.nama).length < 3) g.nama = 1;
+  if (bersih(d.nama).length < 3 || /\d/.test(d.nama)) g.nama = 1;
   if (String(d.nik).replace(/\D/g, '').length !== 16) g.nik = 1;
   if (!d.foto) g.foto = 1;
   if (!d.agama) g.agama = 1;
@@ -581,7 +646,7 @@ function periksaForm(d) {
   if (bersih(d.bank).length < 2) g.bank = 1;
   var rek = String(d.rekening).replace(/\D/g, '');
   if (rek.length < 6 || rek.length > 20 || /[^\d\s.\-]/.test(d.rekening)) g.rekening = 1;
-  if (bersih(d.an).length < 3) g.an = 1;
+  if (bersih(d.an).length < 3 || /\d/.test(d.an)) g.an = 1;
   if (bersih(d.alamatOrtu).length < 10) g.alamatOrtu = 1;
   if (!ambilLinkMaps(d.lokOrtu)) g.lokOrtu = 1;
   if (bersih(d.alamatKini).length < 10) g.alamatKini = 1;
@@ -661,6 +726,7 @@ function masukModeLengkapi(m) {
 $('form').addEventListener('submit', function (e) {
   e.preventDefault();
   var p = $('pesan'); p.className = ''; p.textContent = '';
+  periksaAutoSemua();
   var d = kumpulkan(), g = periksaForm(d);
   if (modeLengkapi) {
     var boleh = modeLengkapi.kurang.concat(['setuju']);
@@ -673,7 +739,11 @@ $('form').addEventListener('submit', function (e) {
     if (pertama) pertama.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  var b = $('kirim');
+  if (modeLengkapi && modeLengkapi.kurang.indexOf('nama') < 0) { kirimData(d); return; }
+  tanyaNama(d.nama, function (nama) { $('nama').value = nama; periksaAuto('nama'); d.nama = nama; kirimData(d); });
+});
+function kirimData(d) {
+  var p = $('pesan'), b = $('kirim');
   b.disabled = true; b.textContent = 'Mengirim... jangan tutup halaman';
   var kiriman = modeLengkapi ? { aksi: 'lengkapi', nik: modeLengkapi.nik, hp: modeLengkapi.hp, data: d } : { aksi: 'kirim', data: d };
   panggil(kiriman).then(function (r) {
@@ -695,7 +765,7 @@ $('form').addEventListener('submit', function (e) {
   }).then(function () {
     b.disabled = false; b.textContent = modeLengkapi ? 'Simpan Data' : 'Kirim Data';
   });
-});
+}
 </script>
 </body>
 </html>
