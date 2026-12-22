@@ -195,6 +195,12 @@
   .sub{font-size:12.5px;color:var(--teks-2)}
   .info-kecil{font-size:12px;margin-top:5px;color:var(--teks-2)}
   .detail-kar{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 22px;background:var(--garis-2);border:1px solid var(--garis);border-radius:12px;padding:14px 16px}
+  .aksi-detail{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .edit-kepala{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px} .edit-kepala b{font-size:15px} .edit-kepala span{font-size:13px}
+  .form-edit .fld.lebar{grid-column:span 2} .form-edit .fld textarea{min-height:60px} .form-edit>.btn{margin-bottom:4px}
+  .edit-foto{max-width:520px} .edit-foto img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--garis)}
+  .hasil-edit{margin-bottom:10px}
+  @media (max-width:640px){.form-edit .fld.lebar{grid-column:auto}}
   .detail-kar>div{min-width:0} .detail-kar span{display:block;font-size:12px;color:var(--teks-2)}
   .detail-kar b{font-weight:600;overflow-wrap:anywhere;user-select:all} .detail-kar i{font-weight:400;font-style:normal;color:var(--teks-3)}
   .detail-kar a{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;font-weight:500} .detail-kar a svg.ic{width:14px;height:14px}
@@ -558,7 +564,7 @@ function tampilMasuk(p) {
   $('layarUtama').classList.add('sembunyi');
   $('layarMasuk').classList.remove('sembunyi');
   $('pesanMasuk').innerHTML = p ? pesan('salah', esc(p)) : '';
-  detailKar = {}; detailBuka = {};
+  detailKar = {}; detailBuka = {}; editBuka = {}; editIsi = {}; editFoto = {}; hasilEdit = {};
   $('pin').value = '';
   $('pin').focus();
 }
@@ -760,14 +766,116 @@ function htmlDetail(x) {
     var a = 'DARURAT ' + no + ': ', nm = p[a + 'NAMA' + ket], hub = p[a + 'HUBUNGAN'];
     return b('Kontak darurat ' + no, [nm ? nm + (hub ? ' (' + hub + ')' : '') : '', p[a + 'NO HP']].filter(Boolean).join(' · '));
   }
-  return (d.sumber === 'DB' ? '' : '<div class="info-kecil" style="margin:0 0 8px">Belum isi Database Karyawan' + (d.nik ? '. NIK diambil dari REKAP BPJS.' : ', jadi datanya belum ada.') + '</div>') +
+  var ix = D.karyawan.indexOf(x), hs = hasilEdit[x.nama];
+  if (editBuka[x.nama]) return htmlEdit(x, d);
+  return (hs ? '<div class="hasil-edit">' + pesan(hs.some(function (l) { return !l.ok || l.cek; }) ? 'awas' : 'sukses', '<b>Perubahan disimpan.</b>' + htmlLangkah(hs)) + '</div>' : '') +
+    (d.sumber === 'DB' ? '' : '<div class="info-kecil" style="margin:0 0 8px">Belum isi Database Karyawan' + (d.nik ? '. NIK diambil dari REKAP BPJS.' : ', jadi datanya belum ada.') + '</div>') +
     (d.cek || []).map(function (c) { return pesan('salah', esc(c)); }).join('') +
     '<div class="detail-kar">' + b('Umur', d.umur !== '' && d.umur != null ? d.umur + ' tahun' : '') + b('Tempat, tanggal lahir', [d.tempatLahir, d.tglLahir ? tglIndo(d.tglLahir) : ''].filter(Boolean).join(', ')) +
     (d.sumber === 'DB' ? b('Jenis kelamin', p['JENIS KELAMIN']) + b('Agama', p.AGAMA) + b('Status', [p['STATUS PERNIKAHAN'], p['JUMLAH ANAK'] ? p['JUMLAH ANAK'] + ' anak' : ''].filter(Boolean).join(', ')) +
       b('Golongan darah', p['GOLONGAN DARAH']) + b('Nama ibu kandung', p['NAMA IBU KANDUNG']) + b('No HP', p['NO HP']) + b('Email', p.EMAIL) + darurat(1, ' (ORANG TUA)') + darurat(2, '') : '') +
     b('NIK', d.nik) + (d.sumber === 'DB' ? b('NPWP', p.NPWP) : '') + b('Rekening', [d.bank, d.rekening].filter(Boolean).join(' · ')) + b('Atas nama', d.atasNama) +
     b('Alamat sekarang', d.alamat, d.lokasi) + b('Alamat orang tua', d.alamatOrtu, d.lokasiOrtu) + (d.alamatKtp ? b('Alamat KTP', d.alamatKtp) : '') + '</div>' +
-    (d.adaFoto ? '<div style="margin-top:10px"><button class="btn kecil" onclick="fotoKaryawan(this,' + D.karyawan.indexOf(x) + ')">Lihat foto KTP</button></div>' : '');
+    '<div class="aksi-detail"><button class="btn kecil utama" onclick="bukaEdit(' + ix + ')">Edit data</button>' +
+    (d.adaFoto ? '<button class="btn kecil" onclick="fotoKaryawan(this,' + ix + ')">Lihat foto KTP</button>' : '') + '</div>';
+}
+/* edit data diri: yang dikirim ke server hanya isian yang benar-benar berubah */
+var editBuka = {}, editIsi = {}, editFoto = {}, editPesan = {}, hasilEdit = {};
+function isiLama(x, d) {
+  var p = d.diri || {}, o = { nik: d.nik };
+  if (d.sumber === 'DB') {
+    o.nama = d.namaDb; o.jk = p['JENIS KELAMIN']; o.agama = p.AGAMA; o.nikah = p['STATUS PERNIKAHAN']; o.anak = p['JUMLAH ANAK']; o.darah = p['GOLONGAN DARAH']; o.ibu = p['NAMA IBU KANDUNG'];
+    o.npwp = p.NPWP; o.hp = p['NO HP']; o.email = p.EMAIL; o.ortuNama = p['DARURAT 1: NAMA (ORANG TUA)']; o.ortuHub = p['DARURAT 1: HUBUNGAN']; o.ortuHp = p['DARURAT 1: NO HP'];
+    o.d2Nama = p['DARURAT 2: NAMA']; o.d2Hub = p['DARURAT 2: HUBUNGAN']; o.d2Hp = p['DARURAT 2: NO HP']; o.bank = d.bank; o.rekening = d.rekening; o.an = d.atasNama;
+    o.alamatKini = d.alamat; o.lokKini = d.shareKini; o.alamatOrtu = d.alamatOrtu; o.lokOrtu = d.shareOrtu;
+  }
+  if (d.adaAdmin) { o.alamatKtp = d.alamatKtp; o.tempatLahir = d.tempatLahir; }
+  for (var k in o) o[k] = o[k] || '';
+  return o;
+}
+var LABEL_EDIT = { nama: 'Nama sesuai KTP', nik: 'NIK (16 angka)', tempatLahir: 'Tempat lahir', jk: 'Jenis kelamin', agama: 'Agama', nikah: 'Status pernikahan', anak: 'Jumlah anak', darah: 'Golongan darah',
+  ibu: 'Nama ibu kandung', npwp: 'NPWP', alamatKtp: 'Alamat KTP', hp: 'No HP', email: 'Email', ortuNama: 'Kontak darurat 1', ortuHub: 'Hubungan', ortuHp: 'No HP darurat 1', d2Nama: 'Kontak darurat 2', d2Hub: 'Hubungan', d2Hp: 'No HP darurat 2',
+  bank: 'Nama bank', rekening: 'No rekening', an: 'Atas nama', alamatKini: 'Alamat sekarang', lokKini: 'Link Google Maps', alamatOrtu: 'Alamat orang tua', lokOrtu: 'Link Google Maps' };
+var BAGIAN_EDIT = [['Sesuai KTP', ['nama', 'nik', 'tempatLahir', 'jk', 'agama', 'nikah', 'anak', 'darah', 'ibu', 'npwp', 'alamatKtp']], ['Kontak', ['hp', 'email', 'ortuNama', 'ortuHub', 'ortuHp', 'd2Nama', 'd2Hub', 'd2Hp']],
+  ['Rekening', ['bank', 'rekening', 'an']], ['Alamat', ['alamatKini', 'lokKini', 'alamatOrtu', 'lokOrtu']]];
+function htmlEdit(x, d) {
+  var i = D.karyawan.indexOf(x), l = isiLama(x, d), isi = editIsi[x.nama], f = editFoto[x.nama];
+  function kotak(j) {
+    var id = 'ed' + i + '_' + j, v = j in isi ? isi[j] : l[j], at = ' id="' + id + '" data-edit="' + i + '" data-j="' + j + '"', ops = d.pilihan && d.pilihan[j], s;
+    if (ops) { ops = (v && ops.indexOf(v) < 0 ? [v] : []).concat(ops); s = '<select' + at + '>' + (v ? '' : '<option value="">Pilih</option>') + ops.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>'; }
+    else if (/^alamat/.test(j)) s = '<textarea' + at + ' rows="2">' + esc(v) + '</textarea>';
+    else s = '<input' + at + ' type="text" autocomplete="off" value="' + esc(v) + '"' + (/^(nik|npwp|anak|rekening|hp|ortuHp|d2Hp)$/.test(j) ? ' inputmode="numeric"' : '') + '>';
+    return '<div class="fld' + (/^alamat/.test(j) ? ' lebar' : '') + '"><label for="' + id + '">' + LABEL_EDIT[j] + '</label>' + s + (j === 'nik' ? '<div class="bantu" id="' + id + '_b" role="status">' + bantuNik(v).teks + '</div>' : '') + '</div>';
+  }
+  var h = '<div class="form-edit"><div class="edit-kepala"><b>Edit data ' + esc(x.nama) + '</b><span class="redup">Ubah yang salah saja, lalu simpan.</span></div>' +
+    (d.sumber === 'DB' ? '' : pesan('info', 'Karyawan ini belum isi link data diri, jadi baru NIK' + (d.adaAdmin ? ', tempat lahir, dan alamat KTP' : '') + ' yang bisa diubah.')) +
+    (f && f.data ? '<div class="edit-foto"><img alt="Foto KTP" src="data:' + (/^image\/[\w.+-]+$/.test(f.tipe) ? f.tipe : 'image/jpeg') + ';base64,' + f.data + '"></div>' :
+      d.adaFoto ? '<button class="btn kecil" onclick="fotoEdit(this,' + i + ')">Tampilkan foto KTP di sini</button>' : '');
+  BAGIAN_EDIT.forEach(function (b) {
+    var ada = b[1].filter(function (j) { return j in l; });
+    if (ada.length) h += '<div class="bagian-form">' + b[0] + '</div><div class="form-grid">' + ada.map(kotak).join('') + '</div>';
+  });
+  return h + '<div id="pesanEdit' + i + '">' + (editPesan[x.nama] ? pesan('salah', esc(editPesan[x.nama])) : '') + '</div>' +
+    '<div class="aksi-form"><button class="btn" onclick="tutupEdit(' + i + ')">Batal</button><button class="btn utama" onclick="simpanEdit(this,' + i + ')">' + ic('centang') + 'Simpan perubahan</button></div></div>';
+}
+/** tanggal lahir & umur yang terbaca dari NIK, supaya salah ketik langsung kelihatan */
+function bantuNik(v) {
+  var n = String(v || '').replace(/\D/g, ''), m = /^\d{6}(\d{2})(\d{2})(\d{2})\d{4}$/.exec(n);
+  if (!m) return { teks: n.length + ' / 16 angka' };
+  var k = new Date(), t = +m[1] > 40 ? m[1] - 40 : +m[1], y = 2000 + +m[3] > k.getFullYear() - 15 ? 1900 + +m[3] : 2000 + +m[3], c = new Date(y, m[2] - 1, t);
+  if (c.getMonth() !== m[2] - 1 || c.getDate() !== t) return { teks: 'Tanggal lahir tidak terbaca, cek angkanya dengan KTP.', awas: true };
+  var u = k.getFullYear() - y - ((k.getMonth() + 1) * 100 + k.getDate() < m[2] * 100 + t ? 1 : 0);
+  return { teks: 'Lahir ' + t + ' ' + BLN[m[2] - 1] + ' ' + y + ', umur ' + u + ' tahun' + (u < 17 || u > 60 ? '. Tidak wajar, cek dengan KTP.' : ''), awas: u < 17 || u > 60 };
+}
+function editDiketik(e) {
+  var el = e.target, i = el.getAttribute && el.getAttribute('data-edit'); if (i == null) return;
+  var x = D.karyawan[+i], j = el.getAttribute('data-j'); if (!x || !editIsi[x.nama]) return;
+  editIsi[x.nama][j] = el.value;
+  if (j === 'nik') { var b = bantuNik(el.value), e2 = $(el.id + '_b'); e2.textContent = b.teks; e2.style.color = b.awas ? 'var(--aksen)' : ''; }
+}
+document.addEventListener('input', editDiketik);
+document.addEventListener('change', editDiketik);
+function bukaEdit(i) { var n = D.karyawan[i].nama; editBuka[n] = true; editIsi[n] = {}; editPesan[n] = ''; delete hasilEdit[n]; gambarTabel(); }
+function bedaEdit(i) {
+  var x = D.karyawan[i], l = isiLama(x, detailKar[x.nama]), isi = editIsi[x.nama], o = {};
+  for (var j in isi) if (String(isi[j]).trim() !== String(l[j]).trim()) o[j] = String(isi[j]).trim();
+  return { lama: l, ubah: o };
+}
+function tutupEdit(i) {
+  var n = D.karyawan[i].nama;
+  if (Object.keys(bedaEdit(i).ubah).length && !confirm('Perubahan belum disimpan. Batalkan?')) return;
+  editBuka[n] = false; delete editIsi[n]; delete editFoto[n]; gambarTabel();
+}
+function fotoEdit(tb, i) {
+  tb.disabled = true; tb.textContent = 'Mengambil foto...';
+  var n = D.karyawan[i].nama;
+  kirim('fotoKtp', { kunci: D.karyawan[i].kunci }).then(function (f) {
+    if (f && f.ok) { editFoto[n] = f; if (editBuka[n]) gambarTabel(); return; }
+    tb.disabled = false; tb.textContent = 'Tampilkan foto KTP di sini'; alert((f && f.pesan) || 'Foto KTP gagal diambil. Coba lagi.');
+  });
+}
+function simpanEdit(tb, i, yakin) {
+  var x = D.karyawan[i], n = x.nama, b = bedaEdit(i), k = Object.keys(b.ubah);
+  function salah(t) { editPesan[n] = t; var e = $('pesanEdit' + D.karyawan.indexOf(x)); if (e) e.innerHTML = t ? pesan('salah', esc(t)) : ''; }
+  if (!k.length) { salah('Belum ada yang diubah.'); return; }
+  if (!yakin && !confirm('Simpan perubahan data ' + n + '?\n\n' + k.map(function (j) { return (/^lok/.test(j) ? LABEL_EDIT[j.replace('lok', 'alamat')] + ' (link Maps)' : /Hub$/.test(j) ? 'Hubungan ' + LABEL_EDIT[j.replace('Hub', 'Nama')].toLowerCase() : LABEL_EDIT[j]) + ':\n  ' + (b.lama[j] || '(kosong)') + '  →  ' + (b.ubah[j] || '(kosong)'); }).join('\n'))) return;
+  salah(''); tb.disabled = true; var teks = tb.innerHTML; tb.textContent = 'Menyimpan...';
+  kirim('ubahData', { nama: n, kunci: x.kunci, isi: b.ubah, yakin: !!yakin }).then(function (r) {
+    if (r.perluYakin && confirm(r.pesan + '\n\nSudah dicocokkan dengan KTP dan tetap mau disimpan?')) { simpanEdit(tb, i, true); return; }
+    if (!r.ok) { tb.disabled = false; tb.innerHTML = teks; salah(r.pesan); return; }
+    editBuka[n] = false; delete editIsi[n]; delete editFoto[n]; hasilEdit[n] = r.langkah; x.kunci = r.kunci; detailKar[n] = null;
+    if ($('tabel')) gambarTabel();
+    kirim('detail', { nama: n, kunci: r.kunci }).then(function (d) { detailKar[n] = d; if ($('tabel')) gambarTabel(); muatDiam(); });
+  });
+}
+/** ambil ulang daftar tanpa mengosongkan layar (sesudah edit) */
+function muatDiam() {
+  kirim('data').then(function (r) {
+    if (!r.ok || tabAktif !== 'kelengkapan') return;
+    var y = window.scrollY, a = document.activeElement, id = a && a.id, s = a && a.selectionStart;
+    D = r; $('waktu').textContent = 'Data per ' + r.waktu; gambar(); window.scrollTo(0, y);
+    if (id && $(id)) { $(id).focus({ preventScroll: true }); try { $(id).setSelectionRange(s, s); } catch (e) { } }
+  });
 }
 function fotoKaryawan(tb, i) {
   var teks = tb.textContent; tb.disabled = true; tb.textContent = 'Mengambil foto...';
