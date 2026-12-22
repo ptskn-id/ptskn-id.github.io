@@ -139,7 +139,7 @@
         <label class="j" for="nik">NIK (16 angka di KTP) <span class="wajib">*</span></label>
         <input type="text" id="nik" inputmode="numeric" maxlength="20" placeholder="contoh: 1371xxxxxxxxxxxx">
         <div class="bantu" id="nikHitung">0 / 16 angka</div>
-        <div class="salah">NIK harus 16 angka.</div>
+        <div class="salah">Cek lagi NIK: harus 16 angka dan sama persis dengan KTP.</div>
       </div>
       <div class="f" data-k="jk">
         <label class="j">Jenis kelamin <span class="wajib">*</span></label>
@@ -395,9 +395,23 @@ panggil({ aksi: 'divisi' }).then(function (r) { pasangDivisi(r && r.ok ? r.divis
 $('nik').addEventListener('input', function () {
   var n = this.value.replace(/\D/g, '');
   if (n !== this.value) this.value = n;
-  $('nikHitung').textContent = n.length + ' / 16 angka';
-  $('nikHitung').style.color = n.length === 16 ? '#15803d' : '';
+  infoNik();
 });
+/** angka ke-7 s/d 12 NIK = tanggal lahir: ditampilkan supaya salah ketik langsung kelihatan */
+function lahirNik(n) {
+  if (!/^\d{16}$/.test(n)) return null;
+  var h = +n.substr(6, 2), b = +n.substr(8, 2), y = +n.substr(10, 2), k = new Date(), th = k.getFullYear();
+  if (h > 40) h -= 40;
+  y = 2000 + y > th - 15 ? 1900 + y : 2000 + y;
+  var t = new Date(y, b - 1, h), ada = t.getMonth() === b - 1 && t.getDate() === h;
+  var u = th - y - ((k.getMonth() + 1) * 100 + k.getDate() < b * 100 + h ? 1 : 0);
+  return { ok: ada && u >= 17 && u <= 65, teks: ada ? h + ' ' + ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][b - 1] + ' ' + y : '' };
+}
+function infoNik() {
+  var n = $('nik').value.replace(/\D/g, ''), l = lahirNik(n), e = $('nikHitung');
+  e.textContent = !l ? n.length + ' / 16 angka' : l.teks ? 'Dari NIK ini, tanggal lahir Anda ' + l.teks + '. ' + (l.ok ? 'Kalau salah, cek lagi angka NIK-nya.' : 'Tidak wajar, cek lagi angka NIK-nya dengan KTP.') : 'Angka NIK keliru, cek lagi satu per satu dengan KTP.';
+  e.style.color = !l ? '' : l.ok ? '#15803d' : '#b91c1c';
+}
 
 // ---------- Foto KTP: diperkecil di HP sebelum dikirim ----------
 $('fotoKotak').addEventListener('click', function () { $('foto').click(); });
@@ -622,7 +636,7 @@ function periksaForm(d) {
   var g = {};
   if (!bersih(d.divisi)) g.divisi = 1;
   if (bersih(d.nama).length < 3 || /\d/.test(d.nama)) g.nama = 1;
-  if (String(d.nik).replace(/\D/g, '').length !== 16) g.nik = 1;
+  if (!modeLengkapi && !(lahirNik(String(d.nik).replace(/\D/g, '')) || {}).ok) g.nik = 1;
   if (!d.foto) g.foto = 1;
   if (!d.agama) g.agama = 1;
   if (!d.darah) g.darah = 1;
