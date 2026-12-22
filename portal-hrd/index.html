@@ -755,9 +755,26 @@ function htmlDetail(x) {
   function b(label, isi, link) {
     return '<div><span>' + label + '</span><b>' + (isi ? esc(isi) : '<i>belum ada</i>') + '</b>' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + ic('keluarPanah') + 'Buka di Google Maps</a>' : '') + '</div>';
   }
+  var p = d.diri || {};
+  function darurat(no, ket) {
+    var a = 'DARURAT ' + no + ': ', nm = p[a + 'NAMA' + ket], hub = p[a + 'HUBUNGAN'];
+    return b('Kontak darurat ' + no, [nm ? nm + (hub ? ' (' + hub + ')' : '') : '', p[a + 'NO HP']].filter(Boolean).join(' · '));
+  }
   return (d.sumber === 'DB' ? '' : '<div class="info-kecil" style="margin:0 0 8px">Belum isi Database Karyawan' + (d.nik ? '. NIK diambil dari REKAP BPJS.' : ', jadi datanya belum ada.') + '</div>') +
-    '<div class="detail-kar">' + b('NIK', d.nik) + b('Rekening', [d.bank, d.rekening].filter(Boolean).join(' · ')) + b('Atas nama', d.atasNama) +
-    b('Alamat sekarang', d.alamat, d.lokasi) + b('Alamat orang tua', d.alamatOrtu, d.lokasiOrtu) + (d.alamatKtp ? b('Alamat KTP', d.alamatKtp) : '') + '</div>';
+    (d.cek || []).map(function (c) { return pesan('salah', esc(c)); }).join('') +
+    '<div class="detail-kar">' + b('Umur', d.umur !== '' && d.umur != null ? d.umur + ' tahun' : '') + b('Tempat, tanggal lahir', [d.tempatLahir, d.tglLahir ? tglIndo(d.tglLahir) : ''].filter(Boolean).join(', ')) +
+    (d.sumber === 'DB' ? b('Jenis kelamin', p['JENIS KELAMIN']) + b('Agama', p.AGAMA) + b('Status', [p['STATUS PERNIKAHAN'], p['JUMLAH ANAK'] ? p['JUMLAH ANAK'] + ' anak' : ''].filter(Boolean).join(', ')) +
+      b('Golongan darah', p['GOLONGAN DARAH']) + b('Nama ibu kandung', p['NAMA IBU KANDUNG']) + b('No HP', p['NO HP']) + b('Email', p.EMAIL) + darurat(1, ' (ORANG TUA)') + darurat(2, '') : '') +
+    b('NIK', d.nik) + (d.sumber === 'DB' ? b('NPWP', p.NPWP) : '') + b('Rekening', [d.bank, d.rekening].filter(Boolean).join(' · ')) + b('Atas nama', d.atasNama) +
+    b('Alamat sekarang', d.alamat, d.lokasi) + b('Alamat orang tua', d.alamatOrtu, d.lokasiOrtu) + (d.alamatKtp ? b('Alamat KTP', d.alamatKtp) : '') + '</div>' +
+    (d.adaFoto ? '<div style="margin-top:10px"><button class="btn kecil" onclick="fotoKaryawan(this,' + D.karyawan.indexOf(x) + ')">Lihat foto KTP</button></div>' : '');
+}
+function fotoKaryawan(tb, i) {
+  var teks = tb.textContent; tb.disabled = true; tb.textContent = 'Mengambil foto...';
+  kirim('fotoKtp', { kunci: D.karyawan[i].kunci }).then(function (f) {
+    tb.disabled = false; tb.textContent = teks;
+    if (f && f.ok) lihatKtp(f); else alert((f && f.pesan) || 'Foto KTP gagal diambil. Coba lagi.');
+  });
 }
 function gambarTabel() {
   var daftar = tersaring();
@@ -777,7 +794,7 @@ function gambarTabel() {
     if (x.cara === 'manual' || x.cara === 'mirip') info += '<div class="info-kecil"><button class="tautan-btn" onclick="lepas(\'' + esc(x.kunci) + '\',' + esc(JSON.stringify(x.namaDb || x.nama)) + ',' + (x.cara === 'mirip') + ')">' + (x.cara === 'manual' ? 'Lepas pasangan' : 'Bukan orang yang sama? Lepas') + '</button></div>';
     return '<tr><td><div class="orang"><div class="ava">' + esc(inisial(x.nama)) + '</div><div><div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc(x.posisi) + '</div>' +
       '<div class="sub hp-saja">' + esc(x.divisi) + (x.wilayah ? ' · ' + esc(x.wilayah) : '') + '</div>' + info +
-      '<div class="info-kecil"><button class="tautan-btn" aria-expanded="' + !!detailBuka[x.nama] + '" onclick="bukaDetail(' + D.karyawan.indexOf(x) + ')">' + (detailBuka[x.nama] ? 'Tutup data pribadi' : 'Lihat NIK, rekening, alamat') + '</button></div></div></div></td>' +
+      '<div class="info-kecil"><button class="tautan-btn" aria-expanded="' + !!detailBuka[x.nama] + '" onclick="bukaDetail(' + D.karyawan.indexOf(x) + ')">' + (detailBuka[x.nama] ? 'Tutup data diri' : 'Lihat data diri lengkap') + '</button></div></div></div></td>' +
       '<td class="opsional"><div>' + esc(x.divisi) + '</div><div class="sub">' + esc(x.wilayah) + '</div></td>' +
       '<td class="opsional">' + esc(x.leader || '-') + '</td>' +
       '<td><span class="st ' + x.status + '">' + LABEL[x.status] + '</span></td></tr>' +
@@ -1202,7 +1219,7 @@ function kosongkanIsian() {
     Array.prototype.forEach.call(document.querySelectorAll('#formTambah .terisi'), function (e) { e.classList.remove('terisi'); });
     petunjukBpjs();
   }
-  isianPilih = null; $('infoIsian').innerHTML = ''; $('infoAlamat').innerHTML = '';
+  isianPilih = null; $('infoIsian').innerHTML = ''; $('infoAlamat').innerHTML = ''; infoUmur();
 }
 function pilihIsian(kunci) {
   var s = D.tanpaPasangan.filter(function (x) { return x.kunci === kunci; })[0]; if (!s) return;
@@ -1256,14 +1273,30 @@ function isiDariKtp(r, k) {
   });
   p.foto = 'selesai'; p.isiKtp = isi; infoIsian();
 }
-function lihatKtp() {
-  var f = isianPilih && isianPilih.gambar; if (!f) return;
+function lihatKtp(foto) {
+  var f = foto || (isianPilih && isianPilih.gambar); if (!f) return;
   var l = document.createElement('div'); l.className = 'lihat-latar';
   l.innerHTML = '<div class="lihat-kepala"><b>' + esc(f.nama) + '</b><button class="btn kecil" onclick="this.closest(\'.lihat-latar\').remove()">Tutup</button></div><div class="lihat-isi"><img alt="Foto KTP"></div>';
   l.querySelector('img').src = 'data:' + (/^image\/[\w.+-]+$/.test(f.tipe) ? f.tipe : 'image/jpeg') + ';base64,' + f.data;
   document.body.appendChild(l);
 }
+/** umur & kecocokan tanggal lahir dengan angka NIK: '' kalau wajar */
+function janggalLahir() {
+  var l = nilaiEl('tLahir'), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(l), n = /^\d{6}(\d{2})(\d{2})(\d{2})\d{4}$/.exec(nilaiEl('tKtp').replace(/\D/g, '')), h = [];
+  if (!m) return '';
+  var t = new Date(), u = t.getFullYear() - m[1] - ((t.getMonth() + 1) * 100 + t.getDate() < +(m[2] + m[3]) ? 1 : 0);
+  if (u < 17 || u > 60) h.push('Umurnya ' + u + ' tahun, tidak wajar. Cek tanggal lahir & NIK dengan foto KTP.');
+  if (n && ((+n[1] > 40 ? n[1] - 40 : +n[1]) !== +m[3] || n[2] !== m[2] || n[3] !== m[1].slice(2))) h.push('Tanggal lahir beda dengan angka di NIK. Salah satunya keliru, cek dengan KTP.');
+  return h.join(' ');
+}
+function infoUmur() {
+  var e = $('tLahir'); if (!e) return;
+  var k = $('cekUmur'); if (!k) { k = document.createElement('div'); k.id = 'cekUmur'; k.className = 'bantu'; k.setAttribute('role', 'status'); e.parentNode.appendChild(k); }
+  var j = janggalLahir(); k.textContent = j; k.style.color = j ? 'var(--aksen)' : '';
+}
+document.addEventListener('input', function (e) { if (e.target.id === 'tLahir' || e.target.id === 'tKtp') infoUmur(); });
 function infoIsian() {
+  infoUmur();
   var p = isianPilih, el = $('infoIsian'); if (!p || !el) return;
   var tbFoto = p.gambar ? '<button type="button" class="tautan-btn" onclick="lihatKtp()">Lihat foto KTP</button>' : '';
   $('infoAlamat').innerHTML = p.foto === 'baca' ? '· <span class="sedang">Membaca foto KTP...</span>' : p.foto === 'selesai' ? '· ' + (p.isiKtp.indexOf('alamat KTP') >= 0 ? '<b>Dibaca dari foto KTP, cek lagi.</b> ' : 'Alamat tidak terisi otomatis, isi sendiri. ') + tbFoto : '';
@@ -1302,7 +1335,7 @@ function simpanTambah() {
   else if (D.semuaNama.some(function (n) { return samaNama(n, isi.nama); })) salah = 'Nama "' + isi.nama.toUpperCase() + '" sudah ada di RAW DATA.';
   if (salah) { $('hasilTambah').innerHTML = pesan('salah', esc(salah)); return; }
   var blnB = bulanBpjs(isi.posisi, isi.bpjsBulan);
-  if (!confirm((isianPilih && isianPilih.foto === 'baca' ? 'Alamat KTP masih dibaca. Kalau disimpan sekarang, alamatnya belum ikut.\n\n' : '') + (namaBergeser() ? 'PERHATIAN: NIK & data pribadi diambil dari isian ' + isianPilih.nama + ', tapi namanya sudah diubah.\n\n' : '') + 'Tambahkan karyawan baru?\n\n' + isi.nama.toUpperCase() + '\n' + isi.posisi.toUpperCase() + ' · ' + isi.divisi.toUpperCase() + ' · ' + isi.wilayah.toUpperCase() + '\nMasuk ' + tglIndo(isi.tglMasuk) +
+  if (!confirm((isianPilih && isianPilih.foto === 'baca' ? 'Alamat KTP masih dibaca. Kalau disimpan sekarang, alamatnya belum ikut.\n\n' : '') + (janggalLahir() ? 'PERHATIAN: ' + janggalLahir() + '\n\n' : '') + (namaBergeser() ? 'PERHATIAN: NIK & data pribadi diambil dari isian ' + isianPilih.nama + ', tapi namanya sudah diubah.\n\n' : '') + 'Tambahkan karyawan baru?\n\n' + isi.nama.toUpperCase() + '\n' + isi.posisi.toUpperCase() + ' · ' + isi.divisi.toUpperCase() + ' · ' + isi.wilayah.toUpperCase() + '\nMasuk ' + tglIndo(isi.tglMasuk) +
     '\nDaftar BPJS setelah ' + blnB + ' bulan = mulai ' + tglIndo(tambahBulanTgl(isi.tglMasuk, blnB)) +
     '\n\nAkan ditulis ke: data IN/OUT (KARYAWAN BARU), RAW DATA, MASTER CUTI, REKAP BPJS.')) return;
   var tb = $('tbTambah'); tb.disabled = true;
