@@ -153,6 +153,16 @@
   .baris-angka .ket b{display:block;font-weight:500}
   .baris-angka .ket small{color:var(--teks-3);font-size:12px}
   .baris-angka .nilai{font-size:28px;font-weight:700;letter-spacing:-.02em}
+  button.baris-angka{width:100%;background:none;border:0;border-top:1px solid var(--garis-2);font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:0}
+  button.baris-angka .lihat{color:var(--aksen);font-size:12px;font-weight:500;margin-top:2px;display:block}
+  button.baris-angka:hover .lihat{text-decoration:underline}
+  button.baris-angka:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(215,20,27,.16);border-radius:8px}
+  .cuti-aksi{text-align:right;width:1%;white-space:nowrap} #panelCuti{scroll-margin-top:16px}
+  @media (max-width:860px){#panelCuti{scroll-margin-top:116px}}
+  @media (max-width:640px){table.cuti thead{display:none} table.cuti tr{display:block;padding:14px 18px;border-bottom:1px solid var(--garis-2)} table.cuti td,table.cuti td:first-child,table.cuti td:last-child{display:block;width:auto;padding:0 0 8px;border:0;text-align:left} table.cuti td:last-child{padding-bottom:0}}
+  .cuti-cat{display:block;color:var(--waspada-t,#93590a);font-size:12.5px;margin-top:3px}
+  button.pil{border:1px solid transparent;font:inherit;font-size:12.5px;cursor:pointer}
+  button.pil.aktif{background:#fff;border-color:var(--aksen);color:var(--aksen)}
 
   /* lencana status */
   .st{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid transparent}
@@ -469,7 +479,7 @@ var APLIKASI = [
   { g: 'Data karyawan', t: 'Form Database Karyawan', d: 'Link untuk karyawan isi / lengkapi data diri (NIK, rekening, kontak darurat, KTP).', u: LINK_FORM },
   { g: 'Kehadiran', t: 'Laporan HRD & Absensi Harian', d: 'Input absensi harian (DingTalk + tim lapangan), rekap mingguan, laporan ke owner, unduh data Tutup Buku.', u: 'https://script.google.com/macros/s/AKfycbxM3Jd7wgIeYn9dObbYi6EcqTFXlSwK8UOkjDZQIu1RcImSDfXkgEnXfSdVomCaxKEGKg/exec' },
   { g: 'Kehadiran', t: 'Tutup Buku Absensi', d: 'Hitung potongan telat & uang absen per periode 15-14.', u: 'https://claude.ai/artifact/VEBffJ8w5jsM1e9L2XXcnh' },
-  { g: 'Cuti', t: 'APP CUTI SKN', d: 'Cek sisa cuti, ajukan cuti, ACC leader. ACC HR di tab PENGAJUAN CUTI.', u: 'https://script.google.com/macros/s/AKfycbzUum_xvx64hBEdeUeLTNfJzhDyBwsY45yZXl6-6L6DSfJU86v6Dn5zeU7j228XhRST/exec' },
+  { g: 'Cuti', t: 'APP CUTI SKN', d: 'Halaman untuk karyawan & leader: cek sisa, ajukan cuti, ACC leader. ACC HR bukan di sini, tapi di Sheet MASTER CUTI.', u: 'https://script.google.com/macros/s/AKfycbzUum_xvx64hBEdeUeLTNfJzhDyBwsY45yZXl6-6L6DSfJU86v6Dn5zeU7j228XhRST/exec' },
   { g: 'BPJS', t: 'BPJS Kesehatan (SKN + RBN)', d: 'Buat laporan bulanan BPJS Kesehatan dari file iuran.', u: 'https://ptskn-id.github.io/bpjs-kesehatan/' }
 ];
 
@@ -675,16 +685,15 @@ function htmlBeranda() {
     bar(r.lengkap, r.kurang, r.belum, r.total) +
     '<div class="status-3">' + stKotak('baik', 'Lengkap', r.lengkap, r.total, 'lengkap') + stKotak('waspada', 'Belum lengkap', r.kurang, r.total, 'kurang') + stKotak('kritis', 'Belum isi', r.belum, r.total, 'belum') + '</div></div>';
 
-  var cutiUrl = (APLIKASI.filter(function (a) { return a.t === 'APP CUTI SKN'; })[0] || {}).u;
   h += '<div class="kartu"><div class="kartu-kepala"><div class="ikon-kotak oranye">' + ic('kalender') + '</div><div><h2>Persetujuan cuti</h2><p>Dari tab PENGAJUAN CUTI</p></div></div>';
   if (c.galat) h += '<div class="redup">' + esc(c.galat) + '</div>';
   else {
-    h += '<div class="baris-angka"><div class="ket"><b>Menunggu ACC HR</b><small>Perlu tindakan tim HRD</small></div><div class="nilai">' + ribu(c.menungguHR) + '</div></div>' +
-      '<div class="baris-angka"><div class="ket"><b>Menunggu leader</b><small>Belum di-ACC leader</small></div><div class="nilai">' + ribu(c.menungguLeader) + '</div></div>' +
+    h += barisCuti('HR', 'Menunggu ACC HR', 'Perlu tindakan tim HRD', c.menungguHR) + barisCuti('LEADER', 'Menunggu leader', 'Belum di-ACC leader', c.menungguLeader) +
       '<div class="baris-angka"><div class="ket"><b>Total pengajuan</b><small>Semua status</small></div><div class="nilai" style="font-size:20px;color:var(--teks-2)">' + ribu(c.total) + '</div></div>';
   }
-  if (cutiUrl) h += '<a class="btn" style="width:100%;margin-top:8px" href="' + esc(cutiUrl) + '" target="_blank" rel="noopener">Buka APP CUTI ' + ic('keluarPanah') + '</a>';
+  if (c.sheet) h += '<a class="btn" style="width:100%;margin-top:8px" href="' + esc(c.sheet) + '" target="_blank" rel="noopener">Buka Sheet untuk ACC ' + ic('keluarPanah') + '</a>';
   h += '</div></div>';
+  h += htmlCutiMenunggu();
 
   if (D.kartu && D.kartu.ringkas) {
     var rk = D.kartu.ringkas;
@@ -704,6 +713,49 @@ function htmlBeranda() {
       '<td><div class="prog">' + bar(d.lengkap, d.kurang, d.belum, d.total, true) + '<b>' + persen(d.lengkap, d.total) + '%</b></div></td></tr>';
   });
   h += '</tbody></table></div></div>';
+  return h;
+}
+/* ===== CUTI YANG MENUNGGU ===== */
+var cutiBuka = '', cutiJenis = '';
+function daftarCuti(tahap) { return ((D && D.cuti && D.cuti.daftar) || []).filter(function (x) { return x.tahap === tahap; }); }
+function barisCuti(tahap, judul, ket, n) {
+  var isi = '<div class="ket"><b>' + judul + '</b><small>' + ket + '</small>', nilai = '<div class="nilai">' + ribu(n) + '</div>';
+  if (!daftarCuti(tahap).length) return '<div class="baris-angka">' + isi + '</div>' + nilai + '</div>';
+  var buka = cutiBuka === tahap;
+  return '<button class="baris-angka" id="bCuti' + tahap + '" aria-expanded="' + buka + '" onclick="bukaCuti(\'' + tahap + '\')">' + isi + '<span class="lihat">' + (buka ? 'Tutup daftar' : 'Lihat daftar') + '</span></div>' + nilai + '</button>';
+}
+function bukaCuti(tahap) {
+  cutiBuka = cutiBuka === tahap ? '' : tahap; cutiJenis = '';
+  gambar();
+  var p = $('panelCuti');
+  if (p && p.scrollIntoView) p.scrollIntoView({ block: 'start' });
+}
+function saringCuti(i) { cutiJenis = i < 0 ? '' : jenisCuti(daftarCuti(cutiBuka))[i][0]; gambar(); }
+/** [[jenis, jumlah], ...] terbanyak dulu */
+function jenisCuti(L) {
+  var o = {}; L.forEach(function (x) { var j = x.jenis || '(kosong)'; o[j] = (o[j] || 0) + 1; });
+  return Object.keys(o).map(function (j) { return [j, o[j]]; }).sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); });
+}
+function tglRentang(a, b) { return a === b ? tglIndo(a) : tglIndo(a) + ' s/d ' + tglIndo(b); }
+function linkCuti(x) { var s = D.cuti.sheet; return s ? s + (x.sel ? '&range=' + x.sel : '') : ''; }
+function htmlCutiMenunggu() {
+  var semua = cutiBuka ? daftarCuti(cutiBuka) : [];
+  if (!semua.length) return '';
+  var hr = cutiBuka === 'HR', js = jenisCuti(semua), L = semua.filter(function (x) { return !cutiJenis || (x.jenis || '(kosong)') === cutiJenis; });
+  var lewat = semua.filter(function (x) { return x.lewat; }).length;
+  var h = '<div class="kartu" id="panelCuti"><div class="kartu-kepala"><div class="ikon-kotak oranye">' + ic('kalender') + '</div><div><h2>' + (hr ? 'Cuti menunggu ACC HR' : 'Cuti menunggu leader') + '</h2><p>' +
+    ribu(semua.length) + ' pengajuan' + (lewat ? ', ' + ribu(lewat) + ' tanggalnya sudah lewat' : '') + '</p></div><div class="kanan"><button class="btn kecil" onclick="bukaCuti(cutiBuka)">Tutup</button></div></div>';
+  h += hr ? pesan('info', 'Klik <b>ACC di Sheet</b>, lalu pilih <b>Setujui</b> atau <b>Tolak</b> di sel yang terbuka (kolom Aksi HR). Begitu disetujui, <b>jatah cuti langsung terpotong, termasuk untuk Sakit dan Izin</b>. Cuti khusus (melahirkan, menikah, kematian keluarga, dan sejenisnya) tidak memotong.')
+    : pesan('info', 'Ini menunggu persetujuan leader di APP CUTI. HR cukup mengingatkan leadernya.');
+  h += '<div class="ringkas-saring">' + '<button class="pil' + (cutiJenis ? '' : ' aktif') + '" onclick="saringCuti(-1)">Semua <b>' + semua.length + '</b></button>' + js.map(function (j, i) {
+    return '<button class="pil' + (cutiJenis === j[0] ? ' aktif' : '') + '" onclick="saringCuti(' + i + ')">' + esc(j[0]) + ' <b>' + j[1] + '</b></button>'; }).join('') + '</div>';
+  h += '<div class="bungkus"><table class="cuti"><thead><tr><th>Karyawan</th><th>Cuti</th><th></th></tr></thead><tbody>' + L.map(function (x) {
+    var u = linkCuti(x);
+    return '<tr><td><b>' + esc(x.nama) + '</b><br><small class="redup-3">' + esc(x.divisi || '-') + (x.leader ? ' &middot; leader ' + esc(judulKecil(x.leader)) : '') + '</small></td>' +
+      '<td>' + esc(x.jenis || '-') + (/setengah/i.test(x.durasi) ? ' &middot; ' + esc(x.durasi.toLowerCase()) : '') + '<br><small class="redup">' + esc(tglRentang(x.mulai, x.selesai)) + ' &middot; ' + esc(x.hari || '?') + ' hari' + (x.lewat ? '' : ' &middot; <b>belum lewat</b>') + '</small>' +
+      (x.catatan || []).map(function (c) { return '<span class="cuti-cat">' + esc(c) + '</span>'; }).join('') + '</td>' +
+      '<td class="cuti-aksi">' + (u ? '<a class="btn kecil" href="' + esc(u) + '" target="_blank" rel="noopener">' + (hr ? 'ACC di Sheet' : 'Lihat di Sheet') + '</a>' : '') + '</td></tr>';
+  }).join('') + '</tbody></table></div></div>';
   return h;
 }
 function lihat(st) { saringan = { status: st, divisi: '', wilayah: '', leader: '', cari: '' }; pilihTab('kelengkapan'); }
@@ -1979,7 +2031,9 @@ function dataExcel(t) {
     ring.push(['Karyawan baru belum diadministrasi', adminBelum().length], ['Sudah waktunya didaftarkan BPJS', bpjsJatuh().length], ['Perlu diproses keluar', keluarLewat().length]);
     return { nama: 'Ringkasan', lembar: [lembar('Ringkasan', 'Ringkasan Portal HRD', '', ['Keterangan', 'Jumlah'], ring),
       lembar('Per divisi', 'Kelengkapan Database Karyawan per divisi', '', ['Divisi', 'Aktif', 'Lengkap', 'Belum lengkap', 'Belum isi', 'Persen lengkap'],
-        D.perDivisi.map(function (d) { return [d.divisi, d.total, d.lengkap, d.kurang, d.belum, persen(d.lengkap, d.total) + '%']; }))] };
+        D.perDivisi.map(function (d) { return [d.divisi, d.total, d.lengkap, d.kurang, d.belum, persen(d.lengkap, d.total) + '%']; }))].concat(((D.cuti && D.cuti.daftar) || []).length ? [
+      lembar('Cuti menunggu', 'Pengajuan cuti yang masih menunggu', '', ['No', 'Menunggu', 'Nama', 'Divisi', 'Leader', 'Jenis cuti', 'Durasi', 'Mulai', 'Selesai', 'Jumlah hari', 'Tanggal sudah lewat', 'Catatan'],
+        daftarCuti('HR').concat(daftarCuti('LEADER')).map(function (x, i) { return [i + 1, x.tahap === 'HR' ? 'ACC HR' : 'Leader', x.nama, x.divisi, x.leader, x.jenis, x.durasi, tglIndo(x.mulai), tglIndo(x.selesai), x.hari, x.lewat ? 'Ya' : 'Belum', x.catatan.join(' ')]; }))] : []) };
   }
   if (t === 'kelengkapan') {
     var LS = { belum: 'Belum isi', kurang: 'Belum lengkap', lengkap: 'Lengkap', cek: 'Perlu dicek' };
