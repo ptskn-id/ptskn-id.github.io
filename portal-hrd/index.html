@@ -455,6 +455,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]uji=1/.test(loc
 <script>
 /* ===== SETELAN ===== */
 var SERVER = 'https://script.google.com/macros/s/AKfycbzEV9ANVbc3Fr8o49KRj44EwRKCYNgmgFU_9NM8_qyKnyGKqkannMVXWKbd-4FVkR4o/exec'; // Aplikasi web Apps Script "PORTAL HRD SKN" (akun claude.unistar)
+var SERVER_KTP = 'https://script.google.com/macros/s/AKfycbwUqzpljWlkGe3I7uAT3pYG4wFxM__iMLlsMQhFULtO9VO3IcnV5QFrCB-uB4vrjjlcfw/exec'; // server form link data diri: dipakai hanya untuk membaca tulisan di foto KTP
 var LINK_FORM = 'https://ptskn-id.github.io/data-karyawan/';
 
 // Link Sheet TIDAK ditulis di sini (kode halaman bisa dibaca siapa saja) - dikirim server setelah PIN benar (D.tautan).
@@ -516,7 +517,7 @@ function kirim(aksi, data) {
     });
   });
 }
-var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'adminDataSurat', 'adminLihat'];
+var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'fotoKtp', 'adminDataSurat', 'adminLihat'];
 function hubungi(data, sisa) {
   return fetch(SERVER, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
     .then(function (r) { return r.json(); })
@@ -1120,7 +1121,7 @@ function htmlFormTambah() {
     inp('tGaji', 'Gaji', 0, 'text', null, 'Untuk data IN/OUT. Angka, mis. 4000000', 'numeric') + inp('tTunj', 'Tunjangan', 0, 'text', null, null, 'numeric') +
     inp('tGajiBpjs', 'Gaji pendaftaran BPJS', 0, 'text', null, 'Masuk ke REKAP kolom GAJI UNTUK PENDAFTARAN BPJS', 'numeric') + '</div>';
   h += '<div class="bagian-form">Data untuk 4 surat administrasi <small>boleh menyusul (bisa diisi saat Buat 4 surat)</small></div><div class="form-grid">' +
-    '<div class="fld" style="grid-column:span 2"><label for="tAlamat">Alamat sesuai KTP</label><input id="tAlamat" maxlength="300" autocomplete="off"><div class="bantu">Untuk Kesepakatan Bersama &amp; Surat Pernyataan Pertama</div></div>' +
+    '<div class="fld" style="grid-column:span 2"><label for="tAlamat">Alamat sesuai KTP</label><input id="tAlamat" maxlength="300" autocomplete="off"><div class="bantu">Untuk Kesepakatan Bersama &amp; Surat Pernyataan Pertama <span id="infoAlamat"></span></div></div>' +
     inp('tTempatLahir', 'Tempat lahir', 0, 'text', null, 'Untuk Surat Pernyataan Kedua') + inp('tLamaran', 'Tanggal surat lamaran', 0, 'date', null, 'Untuk Kesepakatan Bersama') +
     sel('tMasaCalon', 'Masa calon karyawan', ['12', '6', '3'], ['12 bulan (1 tahun)', '6 bulan', '3 bulan'], 'Kesepakatan Bersama Pasal 8') + '</div>';
   h += '<div id="hasilTambah" style="margin-top:16px"></div><div class="aksi-form"><span class="redup-3">' + ic('gembok') + 'Gaji IN/OUT hanya ditulis ke Sheet, tidak ditampilkan di portal.</span>' +
@@ -1201,7 +1202,7 @@ function kosongkanIsian() {
     Array.prototype.forEach.call(document.querySelectorAll('#formTambah .terisi'), function (e) { e.classList.remove('terisi'); });
     petunjukBpjs();
   }
-  isianPilih = null; $('infoIsian').innerHTML = '';
+  isianPilih = null; $('infoIsian').innerHTML = ''; $('infoAlamat').innerHTML = '';
 }
 function pilihIsian(kunci) {
   var s = D.tanpaPasangan.filter(function (x) { return x.kunci === kunci; })[0]; if (!s) return;
@@ -1210,6 +1211,7 @@ function pilihIsian(kunci) {
   isianPilih = { kunci: kunci, nama: s.nama, mirip: s.mirip, lama: s.lama, kerja: {} };
   var t = tokenIsian; ambilIsian = true;
   $('infoIsian').innerHTML = '<span class="sedang">Mengambil data diri ' + esc(judulKecil(s.nama)) + '...</span>';
+  var foto = kirim('fotoKtp', { kunci: kunci }); // diambil bersamaan supaya cepat
   kirim('isianBaru', { kunci: kunci }).then(function (r) {
     if (t !== tokenIsian || !$('infoIsian')) return; // sudah pilih orang lain / form ditutup
     ambilIsian = false;
@@ -1223,12 +1225,48 @@ function pilihIsian(kunci) {
     [['tTgl', r.tglMasuk, 'tanggal masuk'], ['tPosisi', r.posisi, 'posisi'], ['tDivisi', div, 'divisi']].forEach(function (a) {
       if (a[1] && !nilaiEl(a[0])) { pasang(a[0], a[1], a[2]); isianPilih.kerja[a[0]] = $(a[0]).value; }
     });
-    isianPilih.nama = r.nama; isianPilih.isi = isi; isianPilih.cek = r.cek || []; isianPilih.divisi = div ? '' : r.divisi; isianPilih.siap = true;
+    isianPilih.nama = r.nama; isianPilih.ktpLink = r.ktp; isianPilih.isi = isi; isianPilih.cek = r.cek || []; isianPilih.divisi = div ? '' : r.divisi; isianPilih.siap = true;
+    isianPilih.foto = 'baca';
     petunjukBpjs(); infoIsian();
+    foto.then(function (f) { return bacaFotoKtp(t, r, f); }).catch(function () { return { ok: false }; }).then(function (k) {
+      if (t !== tokenIsian || !$('infoIsian')) return;
+      isiDariKtp(r, (k && k.ok && k.data) || {});
+    });
   });
+}
+/** foto KTP -> tulisan (server form link data diri, dokumen sementaranya langsung dihapus di sana) */
+function bacaFotoKtp(t, r, f) {
+  if (t !== tokenIsian || !f || !f.ok) return { ok: false };
+  isianPilih.gambar = f; infoIsian();
+  var isi = { aksi: 'bacaKtp', foto: { tipe: f.tipe, data: f.data } };
+  if (window.__mockBacaKtp) return window.__mockBacaKtp(isi);
+  return fetch(SERVER_KTP, { method: 'POST', body: JSON.stringify(isi), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).then(function (x) { return x.json(); });
+}
+function isiDariKtp(r, k) {
+  var p = isianPilih, isi = [];
+  function rapat(s) { return String(s || '').toUpperCase().replace(/[^A-Z]/g, ''); }
+  var nikBeda = k.nik && p.ktpLink && k.nik !== p.ktpLink, namaBeda = k.nama && rapat(k.nama) !== rapat(r.nama);
+  if (nikBeda) p.cek.push('NIK yang terbaca di foto KTP beda dengan NIK di link. Buka foto KTP dan cek angkanya.');
+  if (namaBeda) p.cek.push('Nama yang terbaca di foto KTP: ' + k.nama + '. Cek ejaannya.');
+  if (nikBeda && namaBeda) k = {}; // kemungkinan foto KTP orang lain: jangan isi apa pun
+  if (k.tglLahir && r.tglLahir && k.tglLahir !== r.tglLahir) p.cek.push('Tanggal lahir yang terbaca di foto KTP: ' + tglIndo(k.tglLahir) + ', dari NIK: ' + tglIndo(r.tglLahir) + '. Pakai yang tertulis di KTP.');
+  [['tAlamat', k.alamat, 'alamat KTP'], ['tTempatLahir', k.tempatLahir, 'tempat lahir'], ['tLahir', k.tglLahir, 'tanggal lahir']].forEach(function (a) {
+    if (!a[1] || nilaiEl(a[0])) return; // yang sudah diketik HRD tidak ditimpa
+    $(a[0]).value = a[1]; $(a[0]).classList.add('terisi'); isi.push(a[2]);
+  });
+  p.foto = 'selesai'; p.isiKtp = isi; infoIsian();
+}
+function lihatKtp() {
+  var f = isianPilih && isianPilih.gambar; if (!f) return;
+  var l = document.createElement('div'); l.className = 'lihat-latar';
+  l.innerHTML = '<div class="lihat-kepala"><b>' + esc(f.nama) + '</b><button class="btn kecil" onclick="this.closest(\'.lihat-latar\').remove()">Tutup</button></div><div class="lihat-isi"><img alt="Foto KTP"></div>';
+  l.querySelector('img').src = 'data:' + (/^image\/[\w.+-]+$/.test(f.tipe) ? f.tipe : 'image/jpeg') + ';base64,' + f.data;
+  document.body.appendChild(l);
 }
 function infoIsian() {
   var p = isianPilih, el = $('infoIsian'); if (!p || !el) return;
+  var tbFoto = p.gambar ? '<button type="button" class="tautan-btn" onclick="lihatKtp()">Lihat foto KTP</button>' : '';
+  $('infoAlamat').innerHTML = p.foto === 'baca' ? '· <span class="sedang">Membaca foto KTP...</span>' : p.foto === 'selesai' ? '· ' + (p.isiKtp.indexOf('alamat KTP') >= 0 ? '<b>Dibaca dari foto KTP, cek lagi.</b> ' : 'Alamat tidak terisi otomatis, isi sendiri. ') + tbFoto : '';
   if (namaBergeser()) {
     el.innerHTML = pesan('awas', 'Nama sudah diubah, tapi NIK &amp; data pribadi di bawah masih milik <b>' + esc(p.nama) + '</b>. Kalau orangnya beda, kosongkan dulu.', '<button type="button" class="btn kecil" onclick="kosongkanIsian()">Kosongkan data</button>');
     return;
@@ -1237,7 +1275,10 @@ function infoIsian() {
   if (p.divisi) cek.push('Divisi di link: ' + p.divisi + '. Pilih divisi yang sesuai RAW DATA.');
   if (p.lama) cek.push('NIK ini sudah ada di REKAP BPJS, kemungkinan karyawan lama. Pastikan memang masuk lagi.');
   else if (p.mirip) cek.push('Mirip ' + p.mirip + ' yang sudah ada di RAW DATA. Kalau orangnya sama, jangan ditambah; pasangkan di menu Cocokkan Nama.');
-  el.innerHTML = pesan('sukses', '<b>Terisi dari link data diri:</b> ' + esc(p.isi.join(', ')) + '. Cocokkan dengan KTP.<br>Tidak ada di link, isi sendiri: posisi &amp; penempatan, tanggal masuk, gaji, alamat KTP, tempat lahir.') +
+  el.innerHTML = pesan('sukses', '<b>Terisi dari link data diri:</b> ' + esc(p.isi.join(', ')) + '. Cocokkan dengan KTP. ' + tbFoto + '<br>' +
+    (p.foto === 'baca' ? '<span class="sedang">Membaca alamat &amp; tempat lahir dari foto KTP... (sekitar 10 detik, boleh sambil isi yang lain)</span>'
+      : p.isiKtp && p.isiKtp.length ? '<b>Dibaca dari foto KTP:</b> ' + esc(p.isiKtp.join(', ')) + '. Komputer bisa salah baca, wajib dicek.' : 'Alamat &amp; tempat lahir tidak terbaca dari foto KTP. Isi sendiri.') +
+    '<br>Isi sendiri: posisi &amp; penempatan, tanggal masuk, gaji.') +
     (cek.length ? pesan('awas', cek.map(esc).join('<br>')) : '');
 }
 function tutupFormTambah() {
@@ -1261,7 +1302,7 @@ function simpanTambah() {
   else if (D.semuaNama.some(function (n) { return samaNama(n, isi.nama); })) salah = 'Nama "' + isi.nama.toUpperCase() + '" sudah ada di RAW DATA.';
   if (salah) { $('hasilTambah').innerHTML = pesan('salah', esc(salah)); return; }
   var blnB = bulanBpjs(isi.posisi, isi.bpjsBulan);
-  if (!confirm((namaBergeser() ? 'PERHATIAN: NIK & data pribadi diambil dari isian ' + isianPilih.nama + ', tapi namanya sudah diubah.\n\n' : '') + 'Tambahkan karyawan baru?\n\n' + isi.nama.toUpperCase() + '\n' + isi.posisi.toUpperCase() + ' · ' + isi.divisi.toUpperCase() + ' · ' + isi.wilayah.toUpperCase() + '\nMasuk ' + tglIndo(isi.tglMasuk) +
+  if (!confirm((isianPilih && isianPilih.foto === 'baca' ? 'Alamat KTP masih dibaca. Kalau disimpan sekarang, alamatnya belum ikut.\n\n' : '') + (namaBergeser() ? 'PERHATIAN: NIK & data pribadi diambil dari isian ' + isianPilih.nama + ', tapi namanya sudah diubah.\n\n' : '') + 'Tambahkan karyawan baru?\n\n' + isi.nama.toUpperCase() + '\n' + isi.posisi.toUpperCase() + ' · ' + isi.divisi.toUpperCase() + ' · ' + isi.wilayah.toUpperCase() + '\nMasuk ' + tglIndo(isi.tglMasuk) +
     '\nDaftar BPJS setelah ' + blnB + ' bulan = mulai ' + tglIndo(tambahBulanTgl(isi.tglMasuk, blnB)) +
     '\n\nAkan ditulis ke: data IN/OUT (KARYAWAN BARU), RAW DATA, MASTER CUTI, REKAP BPJS.')) return;
   var tb = $('tbTambah'); tb.disabled = true;
