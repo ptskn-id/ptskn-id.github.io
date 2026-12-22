@@ -657,6 +657,15 @@ function stKotak(kelas, label, nilai, total, st) {
     '<div class="nilai">' + ribu(nilai) + '<small>' + persen(nilai, total) + '%</small></div>' +
     '<button class="tautan-btn" onclick="lihat(\'' + st + '\')">Lihat daftar ' + ic('panah') + '</button></div>';
 }
+var hasilRek = '';
+function isiRekening(tb) {
+  tb.disabled = true; tb.textContent = 'Mengisi...';
+  kirim('isiRekening', {}).then(function (r) {
+    hasilRek = r.ok ? pesan('sukses', r.nama.length ? '<b>Rekening sudah masuk ke data IN/OUT:</b> ' + esc(r.nama.map(judulKecil).join(', ')) + '.' : 'Rekeningnya sudah terisi semua.', '<button class="btn kecil hantu" onclick="hasilRek=\'\';gambar()">Tutup</button>')
+      : pesan('salah', esc(r.pesan));
+    if (r.ok) muat(); else gambar();
+  });
+}
 function htmlBeranda() {
   var r = D.ringkas, c = D.cuti || {}, h = '';
   (D.peringatan || []).forEach(function (p) { h += pesan('awas', esc(p)); });
@@ -667,6 +676,10 @@ function htmlBeranda() {
   var ab = adminBelum();
   if (ab.length) h += pesan('awas', '<b>' + ab.length + ' karyawan baru belum diadministrasi:</b> ' + esc(ab.map(function (x) { return judulKecil(x.nama); }).join(', ')) +
     '. Siapkan surat-surat masuk kerjanya.', '<button class="btn kecil utama" onclick="pilihTab(\'admin\')">Buka Administrasi</button>');
+  if (hasilRek) h += hasilRek;
+  var rk = D.rekInout || [];
+  if (rk.length) h += pesan('awas', '<b>Rekening ' + rk.length + ' karyawan baru belum ada di data IN/OUT:</b> ' + esc(rk.map(judulKecil).join(', ')) +
+    '. Rekeningnya sudah ada di Database Karyawan, tinggal disalin.', '<button class="btn kecil utama" onclick="isiRekening(this)">Isi sekarang</button>');
   var jb = bpjsJatuh();
   if (jb.length) h += pesan('awas', '<b>' + jb.length + ' karyawan baru sudah waktunya didaftarkan BPJS:</b> ' + esc(jb.map(function (x) { return judulKecil(x.nama) + ' (sejak ' + tglIndo(x.bpjsMulai) + ')'; }).join(', ')) + '.',
     '<button class="btn kecil" onclick="pilihTab(\'admin\')">Lihat</button>');
