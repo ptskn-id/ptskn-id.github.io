@@ -658,10 +658,14 @@ function stKotak(kelas, label, nilai, total, st) {
     '<button class="tautan-btn" onclick="lihat(\'' + st + '\')">Lihat daftar ' + ic('panah') + '</button></div>';
 }
 var hasilRek = '';
-function isiRekening(tb) {
+function lengkapiDiri(tb) {
   tb.disabled = true; tb.textContent = 'Mengisi...';
-  kirim('isiRekening', {}).then(function (r) {
-    hasilRek = r.ok ? pesan('sukses', r.nama.length ? '<b>Rekening sudah masuk ke data IN/OUT:</b> ' + esc(r.nama.map(judulKecil).join(', ')) + '.' : 'Rekeningnya sudah terisi semua.', '<button class="btn kecil hantu" onclick="hasilRek=\'\';gambar()">Tutup</button>')
+  kirim('lengkapiDiri', {}).then(function (r) {
+    var rek = r.rekening || r.nama || [], rk = r.rekap || [], isi = [];
+    if (rek.length) isi.push('<b>Rekening masuk ke data IN/OUT:</b> ' + esc(rek.map(judulKecil).join(', ')) + '.');
+    if (rk.length) isi.push('<b>Email, No HP, golongan darah & nama ibu masuk ke REKAP BPJS:</b> ' + esc(rk.map(judulKecil).join(', ')) + '.');
+    if (r.nomor) isi.push('Nomor urut ' + r.nomor + ' baris di data IN/OUT ikut diisi.');
+    hasilRek = r.ok ? pesan('sukses', isi.length ? isi.join('<br>') : 'Semua sudah terisi, tidak ada yang perlu disalin.', '<button class="btn kecil hantu" onclick="hasilRek=\'\';gambar()">Tutup</button>')
       : pesan('salah', esc(r.pesan));
     if (r.ok) muat(); else gambar();
   });
@@ -677,9 +681,11 @@ function htmlBeranda() {
   if (ab.length) h += pesan('awas', '<b>' + ab.length + ' karyawan baru belum diadministrasi:</b> ' + esc(ab.map(function (x) { return judulKecil(x.nama); }).join(', ')) +
     '. Siapkan surat-surat masuk kerjanya.', '<button class="btn kecil utama" onclick="pilihTab(\'admin\')">Buka Administrasi</button>');
   if (hasilRek) h += hasilRek;
-  var rk = D.rekInout || [];
-  if (rk.length) h += pesan('awas', '<b>Rekening ' + rk.length + ' karyawan baru belum ada di data IN/OUT:</b> ' + esc(rk.map(judulKecil).join(', ')) +
-    '. Rekeningnya sudah ada di Database Karyawan, tinggal disalin.', '<button class="btn kecil utama" onclick="isiRekening(this)">Isi sekarang</button>');
+  var rk = D.rekInout || [], dr = D.diriRekap || [];
+  if (rk.length || dr.length) h += pesan('awas', '<b>Data dari link data diri belum masuk ke Sheet:</b>' +
+    (rk.length ? '<br>&bull; Rekening di data IN/OUT (' + rk.length + '): ' + esc(rk.map(judulKecil).join(', ')) : '') +
+    (dr.length ? '<br>&bull; Email, No HP, golongan darah, nama ibu di REKAP BPJS (' + dr.length + '): ' + esc(dr.map(judulKecil).join(', ')) : '') +
+    '<br>Datanya sudah ada di Database Karyawan, tinggal disalin. Hanya kolom yang masih kosong yang diisi.', '<button class="btn kecil utama" onclick="lengkapiDiri(this)">Lengkapi sekarang</button>');
   var jb = bpjsJatuh();
   if (jb.length) h += pesan('awas', '<b>' + jb.length + ' karyawan baru sudah waktunya didaftarkan BPJS:</b> ' + esc(jb.map(function (x) { return judulKecil(x.nama) + ' (sejak ' + tglIndo(x.bpjsMulai) + ')'; }).join(', ')) + '.',
     '<button class="btn kecil" onclick="pilihTab(\'admin\')">Lihat</button>');
