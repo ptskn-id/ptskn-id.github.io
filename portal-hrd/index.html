@@ -685,7 +685,7 @@ function htmlBeranda() {
   if (rk.length || dr.length) h += pesan('awas', '<b>Data dari link data diri belum masuk ke Sheet:</b>' +
     (rk.length ? '<br>&bull; Rekening di data IN/OUT (' + rk.length + '): ' + esc(rk.map(judulKecil).join(', ')) : '') +
     (dr.length ? '<br>&bull; Email, No HP, golongan darah, nama ibu di REKAP BPJS (' + dr.length + '): ' + esc(dr.map(judulKecil).join(', ')) : '') +
-    '<br>Datanya sudah ada di Database Karyawan, tinggal disalin. Hanya kolom yang masih kosong yang diisi.', '<button class="btn kecil utama" onclick="lengkapiDiri(this)">Lengkapi sekarang</button>');
+    '<br>Datanya sudah ada di Database Karyawan. Portal mengisinya otomatis tiap jam (hanya kolom yang masih kosong); klik tombol kalau mau sekarang juga.', '<button class="btn kecil utama" onclick="lengkapiDiri(this)">Lengkapi sekarang</button>');
   var jb = bpjsJatuh();
   if (jb.length) h += pesan('awas', '<b>' + jb.length + ' karyawan baru sudah waktunya didaftarkan BPJS:</b> ' + esc(jb.map(function (x) { return judulKecil(x.nama) + ' (sejak ' + tglIndo(x.bpjsMulai) + ')'; }).join(', ')) + '.',
     '<button class="btn kecil" onclick="pilihTab(\'admin\')">Lihat</button>');
