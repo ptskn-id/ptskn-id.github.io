@@ -160,9 +160,13 @@ async function muatHari(){
   var t=$('tgl').value,u=++urut;HARI={orang:[],isi:[]};$('sudah').innerHTML='';$('jml').textContent='';$('daftar').innerHTML='<p class="kecil">Memuat...</p>';if(!t){HARI={orang:USER.orang||[],isi:[],adaDing:true};return gambarHari()}
   try{var h=await api('hari',{tgl:t});if(u!==urut)return;HARI=h;gambarHari()}catch(e){if(u===urut)$('daftar').innerHTML='<p>'+esc(e.message)+'</p>'}
 }
+function kosongKarena(t,o){
+  var h=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date(t+'T12:00:00').getDay()],a=tglID(t)+' hari '+h;
+  if(o.some(function(p){return p.m}))return a+': jam pulang belum masuk, karena HRD belum menyimpan absen hari kerja berikutnya. Jam bisa diisi sendiri.';
+  return a+', tidak ada data absen DingTalk'+(h==='Minggu'?'.':' (libur, atau absennya belum disimpan HRD).')+' Cek lagi tanggalnya. Kalau memang lembur, jam pulang diisi sendiri.'}
 function gambarHari(){
   var t=$('tgl').value,o=HARI.orang.slice().sort(function(a,b){return a.n.localeCompare(b.n)});
-  $('daftar').innerHTML=(t?'':'<p class="cap k">Pilih tanggal lembur dulu, nanti jam masuk dan pulangnya muncul di sini.</p>')+(HARI.adaDing?'':'<p class="cap k">Jam pulang tanggal ini belum masuk dari absensi. Jam bisa diisi sendiri.</p>')+o.map(function(p,i){
+  $('daftar').innerHTML=(t?'':'<p class="cap k">Pilih tanggal lembur dulu, nanti jam masuk dan pulangnya muncul di sini.</p>')+(HARI.adaDing?'':'<p class="cap k">'+kosongKarena(t,o)+'</p>')+o.map(function(p,i){
     return '<div class="org" data-i="'+HARI.orang.indexOf(p)+'"><div class="atas"><label><input type="checkbox" onchange="centang(this)"><span>'+esc(p.n)+
       '<br><span class="kecil">'+esc(p.d+' · '+p.w)+(p.r?' · sudah resign':'')+'</span></span></label><div class="jam">'+(t?'<small>Masuk</small> '+(p.m||'-')+'<br><small>Pulang</small> '+(p.j?p.j+besok(p.j):'-'):'')+'</div></div>'+
       '<div class="kor" hidden><label>Jam pulang<input type="time" value="'+p.j+'" onchange="jamUbah(this)"></label><label class="al" '+(p.j?'hidden':'')+'>Kenapa beda dengan DingTalk?<select>'+ALASAN.map(function(a){return'<option>'+a+'</option>'}).join('')+'</select></label></div></div>'}).join('');
