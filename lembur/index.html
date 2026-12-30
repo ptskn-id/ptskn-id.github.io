@@ -44,7 +44,6 @@ tr.ubah td{background:var(--warn)}
 #pesan:empty{display:none}
 @media(max-width:560px){.dua{grid-template-columns:1fr}.kor{grid-template-columns:1fr;margin-left:0}}
 .kepala{display:flex;align-items:center;gap:12px}.kepala h1{flex:1}
-.tgls{display:flex;flex-wrap:wrap;gap:8px}
 button:disabled{opacity:.55;cursor:default}
 #login{max-width:360px;margin:48px auto}
 .salah{color:#a32116;min-height:1.4em;margin:8px 0 0}
@@ -66,7 +65,6 @@ button:disabled{opacity:.55;cursor:default}
 <div class="tabs" id="tabs"><button id="tL" onclick="buka('L')">Isi lembur</button><button id="tH" onclick="buka('H')">Rekap HRD</button></div>
 
 <div id="hL">
-  <section id="kBelum"><h2>Tanggal yang belum selesai</h2><div class="tgls" id="belumL"></div></section>
   <section>
     <div class="dua">
       <label class="f">Tanggal lembur<input type="date" id="tgl" onchange="muatHari()"></label>
@@ -76,6 +74,7 @@ button:disabled{opacity:.55;cursor:default}
     </div>
     <p class="kecil" id="jml"></p>
     <h2>Siapa yang lembur?</h2>
+    <p class="kecil">Jam di kanan diambil dari DingTalk.</p>
     <div id="daftar"></div>
   </section>
   <section>
@@ -87,9 +86,7 @@ button:disabled{opacity:.55;cursor:default}
     <label class="f"><span id="lket">Keterangan</span><input type="text" id="ket" maxlength="200" placeholder="contoh: Orderan ONL 8,6 K"></label>
     <button class="utama" onclick="simpan(this)">Simpan lembur</button>
   </section>
-  <section><h2>Sudah disimpan di tanggal ini</h2><div id="sudah"></div>
-    <p class="kecil" id="ketSelesai"></p>
-    <button id="bSelesai" onclick="selesai(this)">Selesai, sisanya bukan lembur</button></section>
+  <section><h2>Sudah disimpan di tanggal ini</h2><div id="sudah"></div></section>
 </div>
 
 <div id="hH" hidden>
@@ -102,7 +99,6 @@ button:disabled{opacity:.55;cursor:default}
     </div>
     <button class="utama" onclick="unduh()">Unduh Excel</button>
   </section>
-  <section><h2>Belum diselesaikan leader</h2><div id="belumH"></div></section>
   <section><h2 id="jrek">Rekap lembur</h2><div class="kotak" id="rekap"></div>
     <p class="kecil">Kuning = jam diganti leader. Yang dihitung selalu jam dari leader.</p></section>
 </div>
@@ -113,7 +109,7 @@ button:disabled{opacity:.55;cursor:default}
 <script>
 var URL_SERVER='https://script.google.com/macros/s/AKfycbwSdCz0DdU3GyjqLITpAzBQs8IYAeExCMLR49moMc2F6wBfStE21W1x-3ST86Qw1I7h/exec';   // alamat web app Apps Script (/exec)
 var ALASAN=['Lupa absen pulang','Sudah absen, lanjut kerja lagi','Selesai kerja, telat absen','Jam DingTalk salah'];
-var PIN='',USER=null,HARI={orang:[],isi:[]},BLN={isi:[],belum:[]},urut=0;
+var PIN='',USER=null,HARI={orang:[],isi:[]},BLN={isi:[]},urut=0;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
 function menit(j){var p=j.split(':'),m=p[0]*60+ +p[1];return m<360?m+1440:m}
@@ -136,9 +132,9 @@ async function masuk(){
   PIN=$('pin').value.trim()||PIN;$('salah').textContent='';$('bMasuk').disabled=true;
   try{USER=await api('masuk');try{localStorage.setItem('lembur-pin',PIN)}catch(e){}
     $('login').hidden=true;$('app').hidden=false;$('siapa').textContent=USER.nama;$('tabs').hidden=!USER.hrd;
-    var b=USER.belum;$('tgl').max=USER.hariIni;$('tgl').value=b.length?b[b.length-1].tgl:USER.hariIni;
+    $('tgl').max=USER.hariIni;
     var d=new Date(USER.hariIni+'T12:00:00');if(d.getDate()<=10)d.setMonth(d.getMonth()-1,1);$('bln').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);
-    gambarBelum();buka(USER.hrd?'H':'L')}
+    buka(USER.hrd?'H':'L')}
   catch(e){$('login').hidden=false;$('salah').textContent=e.message;if(e.message==='PIN salah.')try{localStorage.removeItem('lembur-pin')}catch(x){}}
   $('bMasuk').disabled=false;$('pin').value='';
 }
@@ -147,22 +143,18 @@ function buka(h){$('hL').hidden=h!=='L';$('hH').hidden=h!=='H';$('tL').className
 function jenisUbah(){var s=$('jenis').value==='Gantikan store';$('lket').textContent=s?'Nama store yang digantikan':'Keterangan';$('ket').placeholder=s?'contoh: Store Pekanbaru':'contoh: Orderan ONL 8,6 K'}
 function pilihan(id,arr){var v=$(id).value,u=arr.filter(function(x,i,a){return x&&a.indexOf(x)===i}).sort();$(id).innerHTML='<option value="">Semua</option>'+u.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');$(id).value=u.indexOf(v)<0?'':v}
 
-function gambarBelum(){$('kBelum').hidden=!USER.belum.length;$('belumL').innerHTML=USER.belum.map(function(b){return '<button onclick="keTgl(\''+b.tgl+'\')">'+tglID(b.tgl).slice(0,5)+' <span class="kecil">'+b.orang.length+' orang</span></button>'}).join('')}
-function keTgl(t){$('tgl').value=t;buka('L')}
 async function muatHari(){
-  var t=$('tgl').value,u=++urut;if(!t)return;$('daftar').innerHTML='<p class="kecil">Memuat...</p>';$('sudah').innerHTML='';$('jml').textContent='';$('bSelesai').hidden=true;$('ketSelesai').textContent='';
+  var t=$('tgl').value,u=++urut;HARI={orang:[],isi:[]};$('sudah').innerHTML='';$('jml').textContent='';$('daftar').innerHTML='<p class="kecil">'+(t?'Memuat...':'Pilih tanggal lembur dulu.')+'</p>';if(!t)return;
   try{var h=await api('hari',{tgl:t});if(u!==urut)return;HARI=h;gambarHari()}catch(e){if(u===urut)$('daftar').innerHTML='<p>'+esc(e.message)+'</p>'}
 }
 function gambarHari(){
-  var o=HARI.orang.slice().sort(function(a,b){return (b.t?1:0)-(a.t?1:0)});
+  var o=HARI.orang.slice().sort(function(a,b){return a.n.localeCompare(b.n)});
   pilihan('div',o.map(function(x){return x.d}));pilihan('wil',o.map(function(x){return x.w}));
   $('daftar').innerHTML=(HARI.adaDing?'':'<p class="cap k">Jam pulang tanggal ini belum masuk dari absensi. Jam bisa diisi sendiri.</p>')+o.map(function(p,i){
-    var c=p.t==='STORE'?'mungkin gantikan store':p.t?'pulang lewat jam kerja':'';
-    return '<div class="org" data-i="'+HARI.orang.indexOf(p)+'"><div class="atas"><label><input type="checkbox" onchange="centang(this)"><span>'+esc(p.n)+(c?' <span class="cap">'+c+'</span>':'')+
-      '<br><span class="kecil">'+esc(p.d+' · '+p.w)+(p.r?' · sudah resign':'')+' · jam kerja sampai '+p.x+'</span></span></label><div class="jam">'+(p.j?p.j+besok(p.j):'<span class="cap k">kosong</span>')+'</div></div>'+
+    return '<div class="org" data-i="'+HARI.orang.indexOf(p)+'"><div class="atas"><label><input type="checkbox" onchange="centang(this)"><span>'+esc(p.n)+
+      '<br><span class="kecil">'+esc(p.d+' · '+p.w)+(p.r?' · sudah resign':'')+'</span></span></label><div class="jam"><small>Masuk</small> '+(p.m||'-')+'<br><small>Pulang</small> '+(p.j?p.j+besok(p.j):'-')+'</div></div>'+
       '<div class="kor" hidden><label>Jam pulang<input type="time" value="'+p.j+'" onchange="jamUbah(this)"></label><label class="al" '+(p.j?'hidden':'')+'>Kenapa beda dengan DingTalk?<select>'+ALASAN.map(function(a){return'<option>'+a+'</option>'}).join('')+'</select></label></div></div>'}).join('');
   $('sudah').innerHTML=HARI.isi.length?HARI.isi.map(function(r){return '<div class="org atas"><div style="flex:1">'+esc(r.nama)+'<br><span class="kecil">'+esc([r.jam,ketLengkap(r),r.pt,r.alasan,'oleh '+r.oleh].filter(Boolean).join(' · '))+'</span></div><button onclick="batal(this,\''+esc(r.id)+'\')">Batalkan</button></div>'}).join(''):'<p class="kecil">Belum ada.</p>';
-  $('bSelesai').hidden=!!HARI.selesai||!HARI.adaDing;$('ketSelesai').textContent=HARI.selesai?'Tanggal ini sudah diselesaikan '+HARI.selesai+'. Lembur yang terlewat masih bisa ditambahkan.':'';
   saring();
 }
 function data(o){return HARI.orang[o.dataset.i]}
@@ -183,18 +175,12 @@ function simpan(b){
   return tunggu(b,async function(){var h=await api('simpan',{tgl:$('tgl').value,jenis:$('jenis').value,ket:$('ket').value.trim(),pt:$('pt').value,orang:org});$('ket').value='';pesan(h.jumlah+' orang tersimpan.');await muatHari()});
 }
 function batal(b,id){return tunggu(b,async function(){var h=await api('batal',{id:id});pesan('Lembur '+h.nama+' dibatalkan.');await muatHari()})}
-function selesai(b){
-  if(semua().some(dicentang))return pesan('Ada nama yang dicentang tapi belum disimpan. Simpan dulu.');
-  return tunggu(b,async function(){var h=await api('selesai',{tgl:$('tgl').value});USER.belum=h.belum;gambarBelum();pesan('Tanggal '+tglID($('tgl').value)+' selesai.');await muatHari()})}
-
-async function muatBulan(){var u=++urut;$('rekap').innerHTML='<p class="kecil">Memuat...</p>';$('belumH').innerHTML='';BLN={isi:[],belum:[]};
-  try{var h=await api('bulan',{bln:$('bln').value});if(u!==urut)return;BLN=h;var a=h.isi.concat([].concat.apply([],h.belum.map(function(x){return x.orang})));pilihan('fdiv',a.map(function(x){return x.d}));pilihan('fwil',a.map(function(x){return x.w}));gambarHRD()}
+async function muatBulan(){var u=++urut;$('rekap').innerHTML='<p class="kecil">Memuat...</p>';BLN={isi:[]};
+  try{var h=await api('bulan',{bln:$('bln').value});if(u!==urut)return;BLN=h;var a=h.isi;pilihan('fdiv',a.map(function(x){return x.d}));pilihan('fwil',a.map(function(x){return x.w}));gambarHRD()}
   catch(e){if(u===urut)$('rekap').innerHTML='<p>'+esc(e.message)+'</p>'}}
 function cocok(x){var d=$('fdiv').value,w=$('fwil').value;return(!d||x.d===d)&&(!w||x.w===w)}
 function rekap(){var p=$('fpt').value;return BLN.isi.filter(function(r){return(!p||r.pt===p)&&cocok(r)}).sort(function(a,b){return a.tgl<b.tgl?-1:a.tgl>b.tgl?1:a.nama.localeCompare(b.nama)})}
-function belumF(){return BLN.belum.map(function(b){return{tgl:b.tgl,orang:b.orang.filter(cocok)}}).filter(function(b){return b.orang.length})}
 function gambarHRD(){
-  var x=belumF();$('belumH').innerHTML=x.length?'<p class="kecil">Ada yang pulang lewat jam kerja, tapi leader belum menekan Selesai.</p>'+x.map(function(b){return '<div class="org atas"><div style="flex:1">'+tglID(b.tgl)+'<br><span class="kecil">'+esc(b.orang.map(function(o){return o.n+' '+o.j}).join(', '))+'</span></div><button onclick="keTgl(\''+b.tgl+'\')">Buka</button></div>'}).join(''):'<p>Tidak ada. Rekap siap diunduh.</p>';
   var r=rekap();$('jrek').textContent='Rekap lembur ('+r.length+' baris)';
   $('rekap').innerHTML=r.length?'<table><thead><tr><th>Tanggal</th><th>Nama</th><th>Jam pulang</th><th>DingTalk</th><th>Keterangan</th><th>RBN/SKN</th><th>Diisi</th></tr></thead><tbody>'+r.map(function(q){return '<tr class="'+(q.alasan?'ubah':'')+'"><td>'+tglID(q.tgl)+'</td><td>'+esc(q.nama)+'</td><td>'+q.jam+'</td><td>'+(q.ding||'kosong')+'</td><td>'+esc(ketLengkap(q))+'</td><td>'+esc(q.pt)+'</td><td>'+esc(q.oleh)+'</td></tr>'}).join('')+'</tbody></table>':'<p class="kecil">Belum ada lembur di bulan ini.</p>';
 }
@@ -233,7 +219,7 @@ function buatXlsx(r){
 function unduh(){
   var r=rekap();if(!r.length)return pesan('Belum ada lembur untuk diunduh.');
   var a=document.createElement('a');a.href=URL.createObjectURL(buatXlsx(r));a.download='Rekap Lembur '+$('bln').value+['fpt','fdiv','fwil'].map(function(i){return $(i).value?' '+$(i).value:''}).join('')+'.xlsx';a.click();
-  var b=belumF().length;pesan('Excel diunduh.'+(b?' Masih ada '+b+' tanggal yang belum diselesaikan leader.':''));
+  pesan('Excel diunduh.');
 }
 function mulai(){try{PIN=localStorage.getItem('lembur-pin')||''}catch(e){}if(PIN)masuk();else $('login').hidden=false}
 if(location.hostname==='127.0.0.1'&&/[?&]uji=1/.test(location.search)){var s=document.createElement('script');s.src='uji/palsu.js';s.onload=function(){window.siapUji.then(mulai)};document.head.appendChild(s)}else mulai();
