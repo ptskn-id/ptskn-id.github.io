@@ -45,6 +45,7 @@ tr.ubah td{background:var(--warn)}
 @media(max-width:560px){.dua{grid-template-columns:1fr}.kor{grid-template-columns:1fr;margin-left:0}}
 .kepala{display:flex;align-items:center;gap:12px}.kepala h1{flex:1}
 button:disabled{opacity:.55;cursor:default}
+#baru{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}#bBaru{margin-bottom:14px}#bTanya:not(:empty){background:var(--warn);color:var(--warnink);border-radius:8px;padding:12px;margin-bottom:12px}#bTanya p{margin:0 0 8px}
 #login{max-width:360px;margin:48px auto}
 .salah{color:#a32116;min-height:1.4em;margin:8px 0 0}
 </style>
@@ -73,6 +74,18 @@ button:disabled{opacity:.55;cursor:default}
       <label class="f">Wilayah<select id="wil" onchange="saring()"></select></label>
     </div>
     <p class="kecil" id="jml"></p>
+    <button id="bBaru" onclick="bukaBaru()">+ Tambah nama baru</button>
+    <form id="baru" hidden onsubmit="event.preventDefault();tambah(false)">
+      <h2>Tambah nama baru</h2>
+      <label class="f">Nama (samakan dengan nama di DingTalk)<input type="text" id="bNama" maxlength="60" autocomplete="off" oninput="$('bTanya').innerHTML=''"></label>
+      <div class="dua">
+        <label class="f">Divisi<input type="text" id="bDiv" list="lDiv" maxlength="60" autocomplete="off"></label>
+        <label class="f">Area<input type="text" id="bWil" list="lWil" maxlength="60" autocomplete="off"></label>
+      </div>
+      <datalist id="lDiv"></datalist><datalist id="lWil"></datalist>
+      <div id="bTanya" role="alert"></div>
+      <div class="baris"><button class="utama" id="bSimpan">Simpan nama</button><button type="button" onclick="tutupBaru()">Tutup</button></div>
+    </form>
     <h2>Siapa yang lembur?</h2>
     <p class="kecil">Jam di kanan diambil dari DingTalk.</p>
     <div id="daftar"></div>
@@ -174,6 +187,21 @@ function simpan(b){
   for(var i=0;i<pil.length;i++){var j=pil[i].querySelector('[type=time]').value,p=data(pil[i]);if(!j)return pesan('Isi jam pulang '+p.n+' dulu.');org.push({n:p.n,j:j,alasan:j===p.j?'':pil[i].querySelector('.al select').value})}
   return tunggu(b,async function(){var h=await api('simpan',{tgl:$('tgl').value,jenis:$('jenis').value,ket:$('ket').value.trim(),pt:$('pt').value,orang:org});$('ket').value='';pesan(h.jumlah+' orang tersimpan.');await muatHari()});
 }
+function isiDaftar(){[['lDiv',USER.div],['lWil',USER.wil]].forEach(function(x){$(x[0]).innerHTML=(x[1]||[]).map(function(v){return '<option value="'+esc(v)+'">'}).join('')})}
+function bukaBaru(){$('baru').hidden=false;$('bBaru').hidden=true;$('bNama').value=$('cari').value.trim();$('bDiv').value=$('div').value;$('bWil').value=$('wil').value;isiDaftar();$('bNama').focus()}
+function tutupBaru(){$('baru').hidden=true;$('bBaru').hidden=false;$('bTanya').innerHTML=''}
+function pakai(b){$('bNama').value=b.textContent;tambah(false)}
+function tambah(paksa){return tunggu($('bSimpan'),async function(){
+  var h=await api('tambah',{nama:$('bNama').value,div:$('bDiv').value,wil:$('bWil').value,paksa:paksa});
+  if(h.tanya){$('bTanya').innerHTML='<p>Nama ini tidak ketemu di absensi DingTalk 45 hari terakhir, jadi jamnya akan kosong.'+(h.mirip.length?' Mungkin maksudnya:':' Cek lagi ejaannya.')+'</p><div class="baris">'+h.mirip.map(function(m){return '<button type="button" onclick="pakai(this)">'+esc(m)+'</button>'}).join('')+'<button type="button" onclick="tambah(true)">Tetap tambahkan</button></div>';return}
+  [['div',h.div],['wil',h.wil]].forEach(function(x){if(USER[x[0]].indexOf(x[1])<0)USER[x[0]].push(x[1])});
+  tutupBaru();$('cari').value='';
+  // centangan yang belum disimpan jangan hilang
+  var c={};semua().filter(dicentang).forEach(function(o){c[data(o).n]={j:o.querySelector('[type=time]').value,a:o.querySelector('.al select').value}});c[h.nama]=c[h.nama]||{};
+  await muatHari();
+  semua().forEach(function(o){var x=c[data(o).n];if(!x)return;var k=o.querySelector('[type=checkbox]'),t=o.querySelector('[type=time]');k.checked=true;if(x.j){t.value=x.j;jamUbah(t)}if(x.a)o.querySelector('.al select').value=x.a;centang(k)});
+  pesan(h.nama+' sudah ditambahkan'+($('tgl').value?' dan dicentang.':'.'));
+})}
 function batal(b,id){return tunggu(b,async function(){var h=await api('batal',{id:id});pesan('Lembur '+h.nama+' dibatalkan.');await muatHari()})}
 async function muatBulan(){var u=++urut;$('rekap').innerHTML='<p class="kecil">Memuat...</p>';BLN={isi:[]};
   try{var h=await api('bulan',{bln:$('bln').value});if(u!==urut)return;BLN=h;var a=h.isi;pilihan('fdiv',a.map(function(x){return x.d}));pilihan('fwil',a.map(function(x){return x.w}));gambarHRD()}
