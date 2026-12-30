@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lembur Tim SKN</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#1c2723;--mut:#5d6b65;--line:#d9e0dc;--acc:#0b6b4f;--soft:#e4f1ec;--warn:#fff3c4;--warnink:#6b4e00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+[hidden]{display:none!important}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0}
+h2{font-size:17px;margin:0 0 10px}
+.coba{background:var(--warn);color:var(--warnink);padding:8px 16px;font-size:14px;text-align:center}
+.tabs{display:flex;gap:8px;margin:14px 0}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.on,button.utama{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7cc4ab;outline-offset:1px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label.f{display:block;font-size:14px;color:var(--mut);margin-bottom:10px}
+label.f input,label.f select{display:block;margin-top:4px}
+input[type=text],input[type=date],input[type=month],input[type=time],select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%;min-height:44px}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.org{border-top:1px solid var(--line);padding:10px 0}
+.org:first-child{border-top:0}
+.atas{display:flex;align-items:center;gap:12px}
+.atas label{flex:1;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px}
+.atas input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.jam{font-variant-numeric:tabular-nums;text-align:right;font-size:15px}
+.jam small,.kecil{color:var(--mut);font-size:13px}
+.kor{display:grid;grid-template-columns:150px 1fr;gap:10px;margin:6px 0 4px 34px}
+.kor label{font-size:13px;color:var(--mut)}
+.cap{display:inline-block;font-size:12.5px;border-radius:5px;padding:2px 7px;background:var(--soft);color:var(--acc)}
+.cap.k{background:var(--warn);color:var(--warnink)}
+.kotak{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mut)}
+tr.ubah td{background:var(--warn)}
+.baris{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#pesan{position:sticky;bottom:12px;background:var(--ink);color:#fff;border-radius:8px;padding:12px 16px}
+#pesan:empty{display:none}
+@media(max-width:560px){.dua{grid-template-columns:1fr}.kor{grid-template-columns:1fr;margin-left:0}}
+.kepala{display:flex;align-items:center;gap:12px}.kepala h1{flex:1}
+.tgls{display:flex;flex-wrap:wrap;gap:8px}
+button:disabled{opacity:.55;cursor:default}
+#login{max-width:360px;margin:48px auto}
+.salah{color:#a32116;min-height:1.4em;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<section id="login" hidden>
+  <h1>Lembur Tim SKN</h1>
+  <form onsubmit="event.preventDefault();masuk()">
+    <label class="f" style="margin-top:14px">PIN<input type="password" id="pin" inputmode="numeric" autocomplete="off" style="font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;width:100%;min-height:44px"></label>
+    <button class="utama" id="bMasuk">Masuk</button>
+  </form>
+  <p class="salah" id="salah" role="alert"></p>
+</section>
+
+<div id="app" hidden>
+<div class="kepala"><h1>Lembur Tim SKN</h1><span class="kecil" id="siapa"></span><button onclick="keluar()">Keluar</button></div>
+<div class="tabs" id="tabs"><button id="tL" onclick="buka('L')">Isi lembur</button><button id="tH" onclick="buka('H')">Rekap HRD</button></div>
+
+<div id="hL">
+  <section id="kBelum"><h2>Tanggal yang belum selesai</h2><div class="tgls" id="belumL"></div></section>
+  <section>
+    <div class="dua">
+      <label class="f">Tanggal lembur<input type="date" id="tgl" onchange="muatHari()"></label>
+      <label class="f">Cari nama<input type="text" id="cari" oninput="saring()"></label>
+      <label class="f">Divisi<select id="div" onchange="saring()"></select></label>
+      <label class="f">Wilayah<select id="wil" onchange="saring()"></select></label>
+    </div>
+    <p class="kecil" id="jml"></p>
+    <h2>Siapa yang lembur?</h2>
+    <div id="daftar"></div>
+  </section>
+  <section>
+    <h2>Isi sekali untuk semua yang dicentang</h2>
+    <div class="dua">
+      <label class="f">Jenis<select id="jenis" onchange="jenisUbah()"><option>Lembur biasa</option><option>Gantikan store</option></select></label>
+      <label class="f">Beban<select id="pt"><option value="">Pilih</option><option>RBN</option><option>SKN</option></select></label>
+    </div>
+    <label class="f"><span id="lket">Keterangan</span><input type="text" id="ket" maxlength="200" placeholder="contoh: Orderan ONL 8,6 K"></label>
+    <button class="utama" onclick="simpan(this)">Simpan lembur</button>
+  </section>
+  <section><h2>Sudah disimpan di tanggal ini</h2><div id="sudah"></div>
+    <p class="kecil" id="ketSelesai"></p>
+    <button id="bSelesai" onclick="selesai(this)">Selesai, sisanya bukan lembur</button></section>
+</div>
+
+<div id="hH" hidden>
+  <section>
+    <div class="dua">
+      <label class="f">Bulan<input type="month" id="bln" onchange="muatBulan()"></label>
+      <label class="f">RBN / SKN<select id="fpt" onchange="gambarHRD()"><option value="">Semua</option><option>RBN</option><option>SKN</option></select></label>
+      <label class="f">Divisi<select id="fdiv" onchange="gambarHRD()"></select></label>
+      <label class="f">Wilayah<select id="fwil" onchange="gambarHRD()"></select></label>
+    </div>
+    <button class="utama" onclick="unduh()">Unduh Excel</button>
+  </section>
+  <section><h2>Belum diselesaikan leader</h2><div id="belumH"></div></section>
+  <section><h2 id="jrek">Rekap lembur</h2><div class="kotak" id="rekap"></div>
+    <p class="kecil">Kuning = jam diganti leader. Yang dihitung selalu jam dari leader.</p></section>
+</div>
+</div>
+<div id="pesan" role="status"></div>
+</main>
+
+<script>
+var URL_SERVER='https://script.google.com/macros/s/AKfycbwSdCz0DdU3GyjqLITpAzBQs8IYAeExCMLR49moMc2F6wBfStE21W1x-3ST86Qw1I7h/exec';   // alamat web app Apps Script (/exec)
+var ALASAN=['Lupa absen pulang','Sudah absen, lanjut kerja lagi','Selesai kerja, telat absen','Jam DingTalk salah'];
+var PIN='',USER=null,HARI={orang:[],isi:[]},BLN={isi:[],belum:[]},urut=0;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function menit(j){var p=j.split(':'),m=p[0]*60+ +p[1];return m<360?m+1440:m}
+function besok(j){return j&&menit(j)>=1440?' <small>(lewat tengah malam)</small>':''}
+function tglID(t){return t.split('-').reverse().join('/')}
+var wkt;function pesan(s){$('pesan').textContent=s;clearTimeout(wkt);wkt=setTimeout(function(){$('pesan').textContent=''},6000)}
+async function api(aksi,data){
+  var isi=JSON.stringify(Object.assign({aksi:aksi,pin:PIN},data||{})),h;
+  if(window.API_UJI)h=await window.API_UJI(isi);
+  else{
+    var baca=aksi==='masuk'||aksi==='hari'||aksi==='bulan',r;
+    for(var i=0;;i++){try{r=await fetch(URL_SERVER,{method:'POST',body:isi});h=await r.json();break}
+      catch(e){if(!baca||i>1)throw new Error(baca?'Tidak tersambung ke server. Coba jaringan lain atau hotspot HP.':'Sambungan terputus. Muat ulang halaman dan cek dulu apakah datanya sudah tersimpan.')}}
+  }
+  if(!h.ok)throw new Error(h.pesan);return h.data;
+}
+async function tunggu(b,f){if(b)b.disabled=true;try{await f()}catch(e){pesan(e.message)}finally{if(b)b.disabled=false}}
+
+async function masuk(){
+  PIN=$('pin').value.trim()||PIN;$('salah').textContent='';$('bMasuk').disabled=true;
+  try{USER=await api('masuk');try{localStorage.setItem('lembur-pin',PIN)}catch(e){}
+    $('login').hidden=true;$('app').hidden=false;$('siapa').textContent=USER.nama;$('tabs').hidden=!USER.hrd;
+    var b=USER.belum;$('tgl').max=USER.hariIni;$('tgl').value=b.length?b[b.length-1].tgl:USER.hariIni;
+    var d=new Date(USER.hariIni+'T12:00:00');if(d.getDate()<=10)d.setMonth(d.getMonth()-1,1);$('bln').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);
+    gambarBelum();buka(USER.hrd?'H':'L')}
+  catch(e){$('login').hidden=false;$('salah').textContent=e.message;if(e.message==='PIN salah.')try{localStorage.removeItem('lembur-pin')}catch(x){}}
+  $('bMasuk').disabled=false;$('pin').value='';
+}
+function keluar(){try{localStorage.removeItem('lembur-pin')}catch(e){}location.reload()}
+function buka(h){$('hL').hidden=h!=='L';$('hH').hidden=h!=='H';$('tL').className=h==='L'?'on':'';$('tH').className=h==='H'?'on':'';h==='L'?muatHari():muatBulan()}
+function jenisUbah(){var s=$('jenis').value==='Gantikan store';$('lket').textContent=s?'Nama store yang digantikan':'Keterangan';$('ket').placeholder=s?'contoh: Store Pekanbaru':'contoh: Orderan ONL 8,6 K'}
+function pilihan(id,arr){var v=$(id).value,u=arr.filter(function(x,i,a){return x&&a.indexOf(x)===i}).sort();$(id).innerHTML='<option value="">Semua</option>'+u.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');$(id).value=u.indexOf(v)<0?'':v}
+
+function gambarBelum(){$('kBelum').hidden=!USER.belum.length;$('belumL').innerHTML=USER.belum.map(function(b){return '<button onclick="keTgl(\''+b.tgl+'\')">'+tglID(b.tgl).slice(0,5)+' <span class="kecil">'+b.orang.length+' orang</span></button>'}).join('')}
+function keTgl(t){$('tgl').value=t;buka('L')}
+async function muatHari(){
+  var t=$('tgl').value,u=++urut;if(!t)return;$('daftar').innerHTML='<p class="kecil">Memuat...</p>';$('sudah').innerHTML='';$('jml').textContent='';$('bSelesai').hidden=true;$('ketSelesai').textContent='';
+  try{var h=await api('hari',{tgl:t});if(u!==urut)return;HARI=h;gambarHari()}catch(e){if(u===urut)$('daftar').innerHTML='<p>'+esc(e.message)+'</p>'}
+}
+function gambarHari(){
+  var o=HARI.orang.slice().sort(function(a,b){return (b.t?1:0)-(a.t?1:0)});
+  pilihan('div',o.map(function(x){return x.d}));pilihan('wil',o.map(function(x){return x.w}));
+  $('daftar').innerHTML=(HARI.adaDing?'':'<p class="cap k">Jam pulang tanggal ini belum masuk dari absensi. Jam bisa diisi sendiri.</p>')+o.map(function(p,i){
+    var c=p.t==='STORE'?'mungkin gantikan store':p.t?'pulang lewat jam kerja':'';
+    return '<div class="org" data-i="'+HARI.orang.indexOf(p)+'"><div class="atas"><label><input type="checkbox" onchange="centang(this)"><span>'+esc(p.n)+(c?' <span class="cap">'+c+'</span>':'')+
+      '<br><span class="kecil">'+esc(p.d+' · '+p.w)+(p.r?' · sudah resign':'')+' · jam kerja sampai '+p.x+'</span></span></label><div class="jam">'+(p.j?p.j+besok(p.j):'<span class="cap k">kosong</span>')+'</div></div>'+
+      '<div class="kor" hidden><label>Jam pulang<input type="time" value="'+p.j+'" onchange="jamUbah(this)"></label><label class="al" '+(p.j?'hidden':'')+'>Kenapa beda dengan DingTalk?<select>'+ALASAN.map(function(a){return'<option>'+a+'</option>'}).join('')+'</select></label></div></div>'}).join('');
+  $('sudah').innerHTML=HARI.isi.length?HARI.isi.map(function(r){return '<div class="org atas"><div style="flex:1">'+esc(r.nama)+'<br><span class="kecil">'+esc([r.jam,ketLengkap(r),r.pt,r.alasan,'oleh '+r.oleh].filter(Boolean).join(' · '))+'</span></div><button onclick="batal(this,\''+esc(r.id)+'\')">Batalkan</button></div>'}).join(''):'<p class="kecil">Belum ada.</p>';
+  $('bSelesai').hidden=!!HARI.selesai||!HARI.adaDing;$('ketSelesai').textContent=HARI.selesai?'Tanggal ini sudah diselesaikan '+HARI.selesai+'. Lembur yang terlewat masih bisa ditambahkan.':'';
+  saring();
+}
+function data(o){return HARI.orang[o.dataset.i]}
+function centang(c){c.closest('.org').querySelector('.kor').hidden=!c.checked;saring()}
+function jamUbah(i){var o=i.closest('.org');o.querySelector('.al').hidden=i.value===data(o).j}
+function semua(){return [].slice.call(document.querySelectorAll('#daftar .org'))}
+function dicentang(o){return o.querySelector('[type=checkbox]').checked}
+// nama yang sudah dicentang tetap terlihat walau saringan diganti
+function saring(){var q=$('cari').value.trim().toUpperCase(),d=$('div').value,w=$('wil').value,k=0,c=0;
+  semua().forEach(function(o){var p=data(o),on=dicentang(o);o.hidden=!on&&((d&&p.d!==d)||(w&&p.w!==w)||(q&&p.n.toUpperCase().indexOf(q)<0));if(!o.hidden)k++;if(on)c++});
+  $('jml').textContent=k+' orang tampil, '+c+' dicentang'}
+function simpan(b){
+  var pil=semua().filter(dicentang),org=[];
+  if(!pil.length)return pesan('Centang dulu nama yang lembur.');
+  if(!$('pt').value)return pesan('Pilih RBN atau SKN.');
+  if(!$('ket').value.trim())return pesan('Isi '+$('lket').textContent.toLowerCase()+' dulu.');
+  for(var i=0;i<pil.length;i++){var j=pil[i].querySelector('[type=time]').value,p=data(pil[i]);if(!j)return pesan('Isi jam pulang '+p.n+' dulu.');org.push({n:p.n,j:j,alasan:j===p.j?'':pil[i].querySelector('.al select').value})}
+  return tunggu(b,async function(){var h=await api('simpan',{tgl:$('tgl').value,jenis:$('jenis').value,ket:$('ket').value.trim(),pt:$('pt').value,orang:org});$('ket').value='';pesan(h.jumlah+' orang tersimpan.');await muatHari()});
+}
+function batal(b,id){return tunggu(b,async function(){var h=await api('batal',{id:id});pesan('Lembur '+h.nama+' dibatalkan.');await muatHari()})}
+function selesai(b){
+  if(semua().some(dicentang))return pesan('Ada nama yang dicentang tapi belum disimpan. Simpan dulu.');
+  return tunggu(b,async function(){var h=await api('selesai',{tgl:$('tgl').value});USER.belum=h.belum;gambarBelum();pesan('Tanggal '+tglID($('tgl').value)+' selesai.');await muatHari()})}
+
+async function muatBulan(){var u=++urut;$('rekap').innerHTML='<p class="kecil">Memuat...</p>';$('belumH').innerHTML='';BLN={isi:[],belum:[]};
+  try{var h=await api('bulan',{bln:$('bln').value});if(u!==urut)return;BLN=h;var a=h.isi.concat([].concat.apply([],h.belum.map(function(x){return x.orang})));pilihan('fdiv',a.map(function(x){return x.d}));pilihan('fwil',a.map(function(x){return x.w}));gambarHRD()}
+  catch(e){if(u===urut)$('rekap').innerHTML='<p>'+esc(e.message)+'</p>'}}
+function cocok(x){var d=$('fdiv').value,w=$('fwil').value;return(!d||x.d===d)&&(!w||x.w===w)}
+function rekap(){var p=$('fpt').value;return BLN.isi.filter(function(r){return(!p||r.pt===p)&&cocok(r)}).sort(function(a,b){return a.tgl<b.tgl?-1:a.tgl>b.tgl?1:a.nama.localeCompare(b.nama)})}
+function belumF(){return BLN.belum.map(function(b){return{tgl:b.tgl,orang:b.orang.filter(cocok)}}).filter(function(b){return b.orang.length})}
+function gambarHRD(){
+  var x=belumF();$('belumH').innerHTML=x.length?'<p class="kecil">Ada yang pulang lewat jam kerja, tapi leader belum menekan Selesai.</p>'+x.map(function(b){return '<div class="org atas"><div style="flex:1">'+tglID(b.tgl)+'<br><span class="kecil">'+esc(b.orang.map(function(o){return o.n+' '+o.j}).join(', '))+'</span></div><button onclick="keTgl(\''+b.tgl+'\')">Buka</button></div>'}).join(''):'<p>Tidak ada. Rekap siap diunduh.</p>';
+  var r=rekap();$('jrek').textContent='Rekap lembur ('+r.length+' baris)';
+  $('rekap').innerHTML=r.length?'<table><thead><tr><th>Tanggal</th><th>Nama</th><th>Jam pulang</th><th>DingTalk</th><th>Keterangan</th><th>RBN/SKN</th><th>Diisi</th></tr></thead><tbody>'+r.map(function(q){return '<tr class="'+(q.alasan?'ubah':'')+'"><td>'+tglID(q.tgl)+'</td><td>'+esc(q.nama)+'</td><td>'+q.jam+'</td><td>'+(q.ding||'kosong')+'</td><td>'+esc(ketLengkap(q))+'</td><td>'+esc(q.pt)+'</td><td>'+esc(q.oleh)+'</td></tr>'}).join('')+'</tbody></table>':'<p class="kecil">Belum ada lembur di bulan ini.</p>';
+}
+function ketLengkap(q){return q.jenis==='Gantikan store'?'Gantikan '+q.ket:q.ket}
+// ===== EXCEL (xlsx dirakit sendiri, tanpa internet) =====
+var TCRC=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=TCRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){
+  var e=new TextEncoder(),out=[],cd=[],off=0;
+  function kepala(sig,n,d,c,extra){var v=new DataView(new ArrayBuffer(extra?46:30)),p=0;function w2(x){v.setUint16(p,x,true);p+=2}function w4(x){v.setUint32(p,x,true);p+=4}
+    w4(sig);if(extra)w2(20);w2(20);w2(0x0800);w2(0);w2(0);w2(0x5C21);w4(c);w4(d.length);w4(d.length);w2(n.length);w2(0);if(extra){w2(0);w2(0);w2(0);w4(0);w4(off)}return new Uint8Array(v.buffer)}
+  Object.keys(files).forEach(function(k){var n=e.encode(k),d=e.encode(files[k]),c=crc(d);cd.push(kepala(0x02014b50,n,d,c,true),n);var h=kepala(0x04034b50,n,d,c,false);out.push(h,n,d);off+=h.length+n.length+d.length});
+  var cs=cd.reduce(function(a,b){return a+b.length},0),v=new DataView(new ArrayBuffer(22)),j=Object.keys(files).length;
+  v.setUint32(0,0x06054b50,true);v.setUint16(8,j,true);v.setUint16(10,j,true);v.setUint32(12,cs,true);v.setUint32(16,off,true);
+  return new Blob(out.concat(cd,[new Uint8Array(v.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function buatXlsx(r){
+  function T(c,s,v){return '<c r="'+c+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>'}
+  function N(c,s,v){return '<c r="'+c+'" s="'+s+'"><v>'+v+'</v></c>'}
+  function jam(j){var p=j.split(':');return (p[0]*60+ +p[1])/1440}
+  var H=['TANGGAL','NAMA','JAM PULANG','KETERANGAN','RBN/SKN','JAM DINGTALK','ALASAN BEDA JAM','DIISI OLEH'];
+  var x='<row r="1">'+H.map(function(h,i){return T('ABCDEFGH'[i]+'1',1,h)}).join('')+'</row>';
+  r.forEach(function(q,i){var n=i+2,k=q.alasan?3:0,p=q.tgl.split('-'),s=Date.UTC(p[0],p[1]-1,p[2])/864e5+25569;
+    x+='<row r="'+n+'">'+N('A'+n,2+k,s)+T('B'+n,4+k,q.nama)+N('C'+n,3+k,jam(q.jam))+T('D'+n,4+k,ketLengkap(q))+T('E'+n,4+k,q.pt)+(q.ding?N('F'+n,3+k,jam(q.ding)):T('F'+n,4+k,'kosong'))+T('G'+n,4+k,q.alasan)+T('H'+n,4+k,q.oleh)+'</row>'});
+  var X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/';
+  function xf(n,f,l){return '<xf numFmtId="'+n+'" fontId="'+f+'" fillId="'+l+'" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>'}
+  return zip({
+   '[Content_Types].xml':X+'<Types xmlns="'+P+'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+   '_rels/.rels':X+'<Relationships xmlns="'+P+'relationships"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+   'xl/workbook.xml':X+'<workbook xmlns="'+M+'" xmlns:r="'+R+'"><sheets><sheet name="LEMBUR" sheetId="1" r:id="rId1"/></sheets></workbook>',
+   'xl/_rels/workbook.xml.rels':X+'<Relationships xmlns="'+P+'relationships"><Relationship Id="rId1" Type="'+R+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+R+'/styles" Target="styles.xml"/></Relationships>',
+   'xl/styles.xml':X+'<styleSheet xmlns="'+M+'"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yy"/><numFmt numFmtId="165" formatCode="hh:mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6B4F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF3C4"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8">'+xf(0,0,0)+xf(0,1,2)+xf(164,0,0)+xf(165,0,0)+xf(0,0,0)+xf(164,0,3)+xf(165,0,3)+xf(0,0,3)+'</cellXfs></styleSheet>',
+   'xl/worksheets/sheet1.xml':X+'<worksheet xmlns="'+M+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+[12,28,13,32,11,15,30,14].map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'}).join('')+'</cols><sheetData>'+x+'</sheetData><autoFilter ref="A1:H'+(r.length+1)+'"/></worksheet>'
+  });
+}
+function unduh(){
+  var r=rekap();if(!r.length)return pesan('Belum ada lembur untuk diunduh.');
+  var a=document.createElement('a');a.href=URL.createObjectURL(buatXlsx(r));a.download='Rekap Lembur '+$('bln').value+['fpt','fdiv','fwil'].map(function(i){return $(i).value?' '+$(i).value:''}).join('')+'.xlsx';a.click();
+  var b=belumF().length;pesan('Excel diunduh.'+(b?' Masih ada '+b+' tanggal yang belum diselesaikan leader.':''));
+}
+function mulai(){try{PIN=localStorage.getItem('lembur-pin')||''}catch(e){}if(PIN)masuk();else $('login').hidden=false}
+if(location.hostname==='127.0.0.1'&&/[?&]uji=1/.test(location.search)){var s=document.createElement('script');s.src='uji/palsu.js';s.onload=function(){window.siapUji.then(mulai)};document.head.appendChild(s)}else mulai();
+</script>
+</body>
+</html>
