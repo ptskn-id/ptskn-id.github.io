@@ -157,20 +157,20 @@ function jenisUbah(){var s=$('jenis').value==='Gantikan store';$('lket').textCon
 function pilihan(id,arr){var v=$(id).value,u=arr.filter(function(x,i,a){return x&&a.indexOf(x)===i}).sort();$(id).innerHTML='<option value="">Semua</option>'+u.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');$(id).value=u.indexOf(v)<0?'':v}
 
 async function muatHari(){
-  var t=$('tgl').value,u=++urut;HARI={orang:[],isi:[]};$('sudah').innerHTML='';$('jml').textContent='';$('daftar').innerHTML='<p class="kecil">'+(t?'Memuat...':'Pilih tanggal lembur dulu.')+'</p>';if(!t)return;
+  var t=$('tgl').value,u=++urut;HARI={orang:[],isi:[]};$('sudah').innerHTML='';$('jml').textContent='';$('daftar').innerHTML='<p class="kecil">Memuat...</p>';if(!t){HARI={orang:USER.orang||[],isi:[],adaDing:true};return gambarHari()}
   try{var h=await api('hari',{tgl:t});if(u!==urut)return;HARI=h;gambarHari()}catch(e){if(u===urut)$('daftar').innerHTML='<p>'+esc(e.message)+'</p>'}
 }
 function gambarHari(){
-  var o=HARI.orang.slice().sort(function(a,b){return a.n.localeCompare(b.n)});
-  $('daftar').innerHTML=(HARI.adaDing?'':'<p class="cap k">Jam pulang tanggal ini belum masuk dari absensi. Jam bisa diisi sendiri.</p>')+o.map(function(p,i){
+  var t=$('tgl').value,o=HARI.orang.slice().sort(function(a,b){return a.n.localeCompare(b.n)});
+  $('daftar').innerHTML=(t?'':'<p class="cap k">Pilih tanggal lembur dulu, nanti jam masuk dan pulangnya muncul di sini.</p>')+(HARI.adaDing?'':'<p class="cap k">Jam pulang tanggal ini belum masuk dari absensi. Jam bisa diisi sendiri.</p>')+o.map(function(p,i){
     return '<div class="org" data-i="'+HARI.orang.indexOf(p)+'"><div class="atas"><label><input type="checkbox" onchange="centang(this)"><span>'+esc(p.n)+
-      '<br><span class="kecil">'+esc(p.d+' · '+p.w)+(p.r?' · sudah resign':'')+'</span></span></label><div class="jam"><small>Masuk</small> '+(p.m||'-')+'<br><small>Pulang</small> '+(p.j?p.j+besok(p.j):'-')+'</div></div>'+
+      '<br><span class="kecil">'+esc(p.d+' · '+p.w)+(p.r?' · sudah resign':'')+'</span></span></label><div class="jam">'+(t?'<small>Masuk</small> '+(p.m||'-')+'<br><small>Pulang</small> '+(p.j?p.j+besok(p.j):'-'):'')+'</div></div>'+
       '<div class="kor" hidden><label>Jam pulang<input type="time" value="'+p.j+'" onchange="jamUbah(this)"></label><label class="al" '+(p.j?'hidden':'')+'>Kenapa beda dengan DingTalk?<select>'+ALASAN.map(function(a){return'<option>'+a+'</option>'}).join('')+'</select></label></div></div>'}).join('');
   $('sudah').innerHTML=HARI.isi.length?HARI.isi.map(function(r){return '<div class="org atas"><div style="flex:1">'+esc(r.nama)+'<br><span class="kecil">'+esc([r.jam,ketLengkap(r),r.pt,r.alasan,'oleh '+r.oleh].filter(Boolean).join(' · '))+'</span></div><button onclick="batal(this,\''+esc(r.id)+'\')">Batalkan</button></div>'}).join(''):'<p class="kecil">Belum ada.</p>';
   saring();
 }
 function data(o){return HARI.orang[o.dataset.i]}
-function centang(c){c.closest('.org').querySelector('.kor').hidden=!c.checked;saring()}
+function centang(c){if(c.checked&&!$('tgl').value){c.checked=false;pesan('Pilih tanggal lembur dulu, baru centang nama.');$('tgl').focus();$('tgl').scrollIntoView({block:'center'});return}c.closest('.org').querySelector('.kor').hidden=!c.checked;saring()}
 function jamUbah(i){var o=i.closest('.org');o.querySelector('.al').hidden=i.value===data(o).j}
 function semua(){return [].slice.call(document.querySelectorAll('#daftar .org'))}
 function dicentang(o){return o.querySelector('[type=checkbox]').checked}
@@ -194,12 +194,12 @@ function pakai(b){$('bNama').value=b.textContent;tambah(false)}
 function tambah(paksa){return tunggu($('bSimpan'),async function(){
   var h=await api('tambah',{nama:$('bNama').value,div:$('bDiv').value,wil:$('bWil').value,paksa:paksa});
   if(h.tanya){$('bTanya').innerHTML='<p>Nama ini tidak ketemu di absensi DingTalk 45 hari terakhir, jadi jamnya akan kosong.'+(h.mirip.length?' Mungkin maksudnya:':' Cek lagi ejaannya.')+'</p><div class="baris">'+h.mirip.map(function(m){return '<button type="button" onclick="pakai(this)">'+esc(m)+'</button>'}).join('')+'<button type="button" onclick="tambah(true)">Tetap tambahkan</button></div>';return}
-  [['div',h.div],['wil',h.wil]].forEach(function(x){if(USER[x[0]].indexOf(x[1])<0)USER[x[0]].push(x[1])});isiSaring();
+  [['div',h.div],['wil',h.wil]].forEach(function(x){if(USER[x[0]].indexOf(x[1])<0)USER[x[0]].push(x[1])});isiSaring();if(USER.orang)USER.orang.push({n:h.nama,d:h.div,w:h.wil,r:'',m:'',j:''});
   tutupBaru();$('cari').value='';
   // centangan yang belum disimpan jangan hilang
   var c={};semua().filter(dicentang).forEach(function(o){c[data(o).n]={j:o.querySelector('[type=time]').value,a:o.querySelector('.al select').value}});c[h.nama]=c[h.nama]||{};
   await muatHari();
-  semua().forEach(function(o){var x=c[data(o).n];if(!x)return;var k=o.querySelector('[type=checkbox]'),t=o.querySelector('[type=time]');k.checked=true;if(x.j){t.value=x.j;jamUbah(t)}if(x.a)o.querySelector('.al select').value=x.a;centang(k)});
+  if($('tgl').value)semua().forEach(function(o){var x=c[data(o).n];if(!x)return;var k=o.querySelector('[type=checkbox]'),t=o.querySelector('[type=time]');k.checked=true;if(x.j){t.value=x.j;jamUbah(t)}if(x.a)o.querySelector('.al select').value=x.a;centang(k)});
   pesan(h.nama+' sudah ditambahkan'+($('tgl').value?' dan dicentang.':'.'));
 })}
 function batal(b,id){return tunggu(b,async function(){var h=await api('batal',{id:id});pesan('Lembur '+h.nama+' dibatalkan.');await muatHari()})}
