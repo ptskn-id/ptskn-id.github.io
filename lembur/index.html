@@ -145,7 +145,7 @@ async function masuk(){
   PIN=$('pin').value.trim()||PIN;$('salah').textContent='';$('bMasuk').disabled=true;
   try{USER=await api('masuk');try{localStorage.setItem('lembur-pin',PIN)}catch(e){}
     $('login').hidden=true;$('app').hidden=false;$('siapa').textContent=USER.nama;$('tabs').hidden=!USER.hrd;
-    $('tgl').max=USER.hariIni;
+    $('tgl').max=USER.hariIni;isiSaring();
     var d=new Date(USER.hariIni+'T12:00:00');if(d.getDate()<=10)d.setMonth(d.getMonth()-1,1);$('bln').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);
     buka(USER.hrd?'H':'L')}
   catch(e){$('login').hidden=false;$('salah').textContent=e.message;if(e.message==='PIN salah.')try{localStorage.removeItem('lembur-pin')}catch(x){}}
@@ -162,7 +162,6 @@ async function muatHari(){
 }
 function gambarHari(){
   var o=HARI.orang.slice().sort(function(a,b){return a.n.localeCompare(b.n)});
-  pilihan('div',o.map(function(x){return x.d}));pilihan('wil',o.map(function(x){return x.w}));
   $('daftar').innerHTML=(HARI.adaDing?'':'<p class="cap k">Jam pulang tanggal ini belum masuk dari absensi. Jam bisa diisi sendiri.</p>')+o.map(function(p,i){
     return '<div class="org" data-i="'+HARI.orang.indexOf(p)+'"><div class="atas"><label><input type="checkbox" onchange="centang(this)"><span>'+esc(p.n)+
       '<br><span class="kecil">'+esc(p.d+' · '+p.w)+(p.r?' · sudah resign':'')+'</span></span></label><div class="jam"><small>Masuk</small> '+(p.m||'-')+'<br><small>Pulang</small> '+(p.j?p.j+besok(p.j):'-')+'</div></div>'+
@@ -187,6 +186,7 @@ function simpan(b){
   for(var i=0;i<pil.length;i++){var j=pil[i].querySelector('[type=time]').value,p=data(pil[i]);if(!j)return pesan('Isi jam pulang '+p.n+' dulu.');org.push({n:p.n,j:j,alasan:j===p.j?'':pil[i].querySelector('.al select').value})}
   return tunggu(b,async function(){var h=await api('simpan',{tgl:$('tgl').value,jenis:$('jenis').value,ket:$('ket').value.trim(),pt:$('pt').value,orang:org});$('ket').value='';pesan(h.jumlah+' orang tersimpan.');await muatHari()});
 }
+function isiSaring(){['div','fdiv'].forEach(function(i){pilihan(i,USER.div)});['wil','fwil'].forEach(function(i){pilihan(i,USER.wil)})}
 function isiDaftar(){[['lDiv',USER.div],['lWil',USER.wil]].forEach(function(x){$(x[0]).innerHTML=(x[1]||[]).map(function(v){return '<option value="'+esc(v)+'">'}).join('')})}
 function bukaBaru(){$('baru').hidden=false;$('bBaru').hidden=true;$('bNama').value=$('cari').value.trim();$('bDiv').value=$('div').value;$('bWil').value=$('wil').value;isiDaftar();$('bNama').focus()}
 function tutupBaru(){$('baru').hidden=true;$('bBaru').hidden=false;$('bTanya').innerHTML=''}
@@ -194,7 +194,7 @@ function pakai(b){$('bNama').value=b.textContent;tambah(false)}
 function tambah(paksa){return tunggu($('bSimpan'),async function(){
   var h=await api('tambah',{nama:$('bNama').value,div:$('bDiv').value,wil:$('bWil').value,paksa:paksa});
   if(h.tanya){$('bTanya').innerHTML='<p>Nama ini tidak ketemu di absensi DingTalk 45 hari terakhir, jadi jamnya akan kosong.'+(h.mirip.length?' Mungkin maksudnya:':' Cek lagi ejaannya.')+'</p><div class="baris">'+h.mirip.map(function(m){return '<button type="button" onclick="pakai(this)">'+esc(m)+'</button>'}).join('')+'<button type="button" onclick="tambah(true)">Tetap tambahkan</button></div>';return}
-  [['div',h.div],['wil',h.wil]].forEach(function(x){if(USER[x[0]].indexOf(x[1])<0)USER[x[0]].push(x[1])});
+  [['div',h.div],['wil',h.wil]].forEach(function(x){if(USER[x[0]].indexOf(x[1])<0)USER[x[0]].push(x[1])});isiSaring();
   tutupBaru();$('cari').value='';
   // centangan yang belum disimpan jangan hilang
   var c={};semua().filter(dicentang).forEach(function(o){c[data(o).n]={j:o.querySelector('[type=time]').value,a:o.querySelector('.al select').value}});c[h.nama]=c[h.nama]||{};
@@ -204,7 +204,7 @@ function tambah(paksa){return tunggu($('bSimpan'),async function(){
 })}
 function batal(b,id){return tunggu(b,async function(){var h=await api('batal',{id:id});pesan('Lembur '+h.nama+' dibatalkan.');await muatHari()})}
 async function muatBulan(){var u=++urut;$('rekap').innerHTML='<p class="kecil">Memuat...</p>';BLN={isi:[]};
-  try{var h=await api('bulan',{bln:$('bln').value});if(u!==urut)return;BLN=h;var a=h.isi;pilihan('fdiv',a.map(function(x){return x.d}));pilihan('fwil',a.map(function(x){return x.w}));gambarHRD()}
+  try{var h=await api('bulan',{bln:$('bln').value});if(u!==urut)return;BLN=h;gambarHRD()}
   catch(e){if(u===urut)$('rekap').innerHTML='<p>'+esc(e.message)+'</p>'}}
 function cocok(x){var d=$('fdiv').value,w=$('fwil').value;return(!d||x.d===d)&&(!w||x.w===w)}
 function rekap(){var p=$('fpt').value;return BLN.isi.filter(function(r){return(!p||r.pt===p)&&cocok(r)}).sort(function(a,b){return a.tgl<b.tgl?-1:a.tgl>b.tgl?1:a.nama.localeCompare(b.nama)})}
