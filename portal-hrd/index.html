@@ -1106,7 +1106,7 @@ function gambarTabelKartu() {
 var BULAN_PENUH = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 // awal bulan (tgl 1-10) HRD menarik data bulan lalu, jadi itu yang dibuka lebih dulu
 function bulanAwal() { var d = new Date(); if (d.getDate() <= 10) d = new Date(d.getFullYear(), d.getMonth() - 1, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
-var lembur = { bulan: bulanAwal(), isi: null, waktu: '', galat: '', tampil: 'tanggal', cari: '', divisi: '', wilayah: '', pt: '', cek: null, cekGalat: '', lewat: '18:30' };
+var lembur = { bulan: bulanAwal(), isi: null, waktu: '', galat: '', tampil: 'tanggal', cari: '', divisi: '', wilayah: '', pt: '', cek: null, cekGalat: '', lewat: '19:00' };
 function namaBulan(b) { return BULAN_PENUH[+b.slice(5) - 1] + ' ' + b.slice(0, 4); }
 function pilihanBulan() { // 12 bulan terakhir
   var d = new Date(), o = [];
