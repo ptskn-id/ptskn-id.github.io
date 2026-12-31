@@ -98,11 +98,33 @@
   details.mirip ol { margin:0; padding-left:22px; }
   details.mirip li { margin:0 0 8px; }
   .kosong { background:#fff; border:1px dashed #cbd2dc; border-radius:14px; padding:18px; text-align:center; color:#374151; }
+  @media (max-width:389px) { nav.tab button { font-size:13.5px; padding-left:2px; padding-right:2px; } }
+  #hasil > .kosong { margin-top:14px; }
   .kosong b { display:block; font-size:16px; color:var(--navy); margin-bottom:4px; }
   .catatan-cadangan { font-size:12.5px; color:var(--abu); margin:6px 2px 0; }
 
   .cari-ps { position:sticky; top:118px; z-index:3; background:var(--gading); padding:4px 0 10px; }
   .jumlah { font-size:13px; color:var(--abu); margin:0 2px 10px; }
+  .lencana { display:inline-block; min-width:20px; background:var(--emas); color:#141c30; border-radius:10px; padding:0 6px; font-size:12.5px; line-height:20px; margin-left:5px; }
+  .kartu .meta { font-size:13px; color:var(--abu); }
+  .kartu h3.tny { margin:5px 0 8px; overflow-wrap:anywhere; }
+  .jwb { border-top:1px solid var(--garis); padding:10px 0; }
+  .jwb .oleh { font-size:13px; color:var(--abu); }
+  .jwb .oleh b { color:var(--navy); }
+  .jwb .teks { white-space:pre-line; overflow-wrap:anywhere; }
+  .kartu .tombol { margin-top:10px; }
+  .kartu textarea { margin-top:6px; }
+  .pintas { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--garis); border-radius:12px; padding:12px 14px; margin-bottom:8px; color:inherit; overflow-wrap:anywhere; }
+  .pintas span { display:block; font-size:13px; color:var(--abu); }
+  .tirai { position:fixed; inset:0; z-index:20; background:rgba(20,28,48,.6); display:flex; align-items:flex-end; justify-content:center; }
+  .ajakan { background:#fff; width:100%; max-width:480px; max-height:92vh; overflow:auto; border-radius:20px 20px 0 0; padding:22px 20px calc(18px + env(safe-area-inset-bottom)); }
+  @media (min-width:520px) { .tirai { align-items:center; } .ajakan { border-radius:20px; } }
+  .ajakan h2 { margin:0; font-size:20px; line-height:1.3; color:var(--navy); }
+  .ajakan .soal { margin:14px 0 0; background:var(--gading); border-radius:12px; padding:13px 15px; overflow-wrap:anywhere; font-size:17px; }
+  .ajakan .soal span { display:block; font-size:13px; color:var(--abu); }
+  .ajakan textarea { margin-top:12px; }
+  .ajakan .tombol { margin-top:14px; }
+  .ajakan .nanti { width:100%; background:none; border:0; color:var(--abu); padding:13px; margin-top:4px; font-weight:600; }
   mark { background:#fde68a; color:inherit; padding:0 1px; border-radius:2px; }
 </style>
 </head>
@@ -156,6 +178,7 @@
     </div>
     <nav class="tab">
       <button type="button" data-tab="tanya" class="aktif">Tanya Masalah</button>
+      <button type="button" data-tab="forum">Bantu Jawab<span class="lencana" id="lencana" hidden></span></button>
       <button type="button" data-tab="semua">Semua PS</button>
     </nav>
   </header>
@@ -173,6 +196,7 @@
           <button type="button">Toko susah dihubungi, WA tidak dibalas</button>
         </div>
         <button class="tombol" id="tombolTanya" type="submit">Cari solusi</button>
+        <p style="margin:10px 0 0;font-size:13px">Kalau belum ada solusinya, pertanyaanmu tampil ke sales lain supaya bisa dibantu. Namamu tidak ditampilkan, hanya areamu.</p>
       </form>
 
       <div class="pasang" id="ajakPasang" hidden>
@@ -182,6 +206,13 @@
       </div>
 
       <div id="hasil" aria-live="polite"></div>
+      <div id="pintasan"></div>
+    </div>
+
+    <!-- TAB BANTU JAWAB -->
+    <div id="tabForum" hidden>
+      <p class="jumlah">Masalah yang belum ada di materi PS. Pernah mengalami? Bagikan caramu mengatasinya.</p>
+      <div id="daftarForum"></div>
     </div>
 
     <!-- TAB SEMUA PS -->
@@ -192,6 +223,18 @@
     </div>
   </main>
 </section>
+
+<!-- ================= POP UP AJAKAN MENJAWAB ================= -->
+<div class="tirai" id="tirai" hidden>
+  <form class="ajakan" role="dialog" aria-modal="true" aria-labelledby="judulAjakan">
+    <h2 id="judulAjakan" tabindex="-1"></h2>
+    <div class="soal" id="soalAjakan"></div>
+    <textarea id="isiAjakan" maxlength="1000" aria-label="Jawabanmu" placeholder="Tulis cara kamu mengatasinya" hidden></textarea>
+    <div class="pesan" id="pesanAjakan" hidden></div>
+    <button class="tombol" id="yaAjakan" type="submit"></button>
+    <button class="nanti" id="nantiAjakan" type="button">Nggak dulu deh</button>
+  </form>
+</div>
 
 <script>
 (function () {
@@ -291,7 +334,9 @@
   }
 
   function keluar(pesan, simpanKunci) {
-    sesi = null; bank = null; sudahDilihat = {};
+    sesi = null; bank = null; sudahDilihat = {}; forum = null;
+    tutupAjakan();
+    $('daftarForum').innerHTML = ''; $('pintasan').innerHTML = ''; $('lencana').hidden = true;
     if (!simpanKunci) tulis(SIMPAN, null);
     $('hasil').innerHTML = '';
     $('daftarPs').innerHTML = '';
@@ -364,6 +409,7 @@
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
       tampilUtama();
       muatBank();
+      muatForum();
       if (!berdiri && bolehAjak() && (ajakan || ios)) $('ajakPasang').hidden = false;
     }).catch(function () {
       pesanMasuk('Tidak tersambung ke server. Cek sinyal / internet lalu tekan lagi.');
@@ -383,15 +429,180 @@
   });
 
   /* ---------- tab ---------- */
+  function bukaTab(nama) {
+    Array.prototype.forEach.call(document.querySelectorAll('nav.tab button'), function (x) { x.classList.toggle('aktif', x.getAttribute('data-tab') === nama); });
+    $('tabTanya').hidden = nama !== 'tanya';
+    $('tabForum').hidden = nama !== 'forum';
+    $('tabSemua').hidden = nama !== 'semua';
+    if (nama === 'semua' && !bank) muatBank();
+    if (nama === 'forum') { tandaiDilihat(); muatForum(); }
+    window.scrollTo(0, 0);
+  }
   Array.prototype.forEach.call(document.querySelectorAll('nav.tab button'), function (b) {
-    b.addEventListener('click', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('nav.tab button'), function (x) { x.classList.toggle('aktif', x === b); });
-      var semua = b.getAttribute('data-tab') === 'semua';
-      $('tabTanya').hidden = semua;
-      $('tabSemua').hidden = !semua;
-      if (semua && !bank) muatBank();
-      window.scrollTo(0, 0);
+    b.addEventListener('click', function () { bukaTab(b.getAttribute('data-tab')); });
+  });
+
+  /* ---------- pertanyaan baru: dijawab sesama sales ---------- */
+  var forum = null;
+  var LIHAT = 'ps_sales_jawaban';     // { noPertanyaan: jumlah jawaban yang sudah dilihat } untuk pertanyaan sendiri
+
+  function muatForum(fokus) {
+    if (!sesi) return Promise.resolve();
+    if (!forum) $('daftarForum').innerHTML = '<div class="memuat"><div class="putar"></div><span>Memuat pertanyaan...</span></div>';
+    return kirim(denganSesi({ aksi: 'forum' })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (!r.ok) throw new Error(r.pesan);
+      forum = r.forum || [];
+      terakhirMuat = Date.now();
+      if (!$('tabForum').hidden) tandaiDilihat();
+      gambarForum(fokus);
+      gambarPintasan();
+    }).catch(function () {
+      if (!forum) $('daftarForum').innerHTML = '<div class="pesan">Pertanyaan belum bisa dimuat. Cek sinyal lalu buka tab ini lagi.</div>';
     });
+  }
+
+  /* ---------- pop up ajakan menjawab ---------- */
+  var LEWATI = 'ps_sales_lewati';     // nomor pertanyaan yang sudah ditawarkan di HP ini (tidak ditawarkan dua kali)
+  var ditawar = null, tahap = '', terakhirMuat = Date.now();
+
+  /** Satu pertanyaan tiap app dibuka. Tidak muncul kalau sales sedang menulis masalahnya sendiri. */
+  function tawarkan() {
+    if (!sesi || !forum || !$('tirai').hidden || $('tabTanya').hidden) return;
+    if ($('isiTanya').value || document.activeElement === $('isiTanya') || $('hasil').innerHTML) return;
+    var lewat = baca(LEWATI) || [];
+    var f = forum.filter(function (x) { return !x.milikku && !x.jawaban.length && !x.menunggu.length && lewat.indexOf(x.no) < 0; })[0];
+    if (!f) return;
+    ditawar = f; tahap = 'tawar';
+    tulis(LEWATI, lewat.concat(f.no).slice(-300));
+    $('judulAjakan').textContent = 'Ada pertanyaan baru nih, kamu mau coba jawab?';
+    $('soalAjakan').innerHTML = '<span>Sales ' + esc(f.area) + '</span>' + esc(f.tanya);
+    $('soalAjakan').hidden = false;
+    $('isiAjakan').value = ''; $('isiAjakan').hidden = true;
+    $('pesanAjakan').hidden = true;
+    $('yaAjakan').textContent = 'Jawab'; $('yaAjakan').disabled = false;
+    $('nantiAjakan').hidden = false;
+    $('tirai').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('judulAjakan').focus();
+  }
+  function tutupAjakan() {
+    $('tirai').hidden = true;
+    document.body.style.overflow = '';
+    ditawar = null; tahap = '';
+  }
+  $('nantiAjakan').addEventListener('click', tutupAjakan);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && tahap === 'tawar') tutupAjakan(); });
+  $('tirai').querySelector('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var t = $('isiAjakan'), b = $('yaAjakan'), p = $('pesanAjakan');
+    if (tahap === 'selesai') { tutupAjakan(); return; }
+    if (tahap === 'tawar') {
+      tahap = 'tulis';
+      t.hidden = false; b.textContent = 'Kirim jawaban';
+      t.focus();
+      return;
+    }
+    function gagal(x) { p.textContent = x; p.hidden = false; b.disabled = false; b.textContent = 'Kirim jawaban'; t.readOnly = false; $('nantiAjakan').hidden = false; }
+    p.hidden = true;
+    if (t.value.trim().length < 10) { gagal('Tulis jawabannya lebih lengkap, minimal satu kalimat.'); return; }
+    b.disabled = true; b.textContent = 'Mengirim...'; t.readOnly = true; $('nantiAjakan').hidden = true;
+    var area = ditawar.area;
+    kirim(denganSesi({ aksi: 'jawab', no: ditawar.no, jawaban: t.value })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (!r.ok) { gagal(r.pesan || 'Gagal mengirim.'); return; }
+      tahap = 'selesai';
+      t.readOnly = false; t.hidden = true; $('soalAjakan').hidden = true;
+      $('judulAjakan').textContent = 'Terima kasih! Jawabanmu dicek dulu, lalu ditampilkan untuk sales ' + area + '.';
+      b.disabled = false; b.textContent = 'Tutup';
+      muatForum();
+    }).catch(function () { gagal('Tidak tersambung. Jawabanmu masih ada di sini, tekan kirim lagi.'); });
+  });
+  // App yang dipasang di HP sering tidak benar-benar tertutup: dibuka lagi setelah 30 menit = dianggap buka baru.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !sesi || Date.now() - terakhirMuat < 1800000) return;
+    muatForum().then(tawarkan);
+  });
+
+  function tandaiDilihat() {
+    if (!forum) return;
+    var o = {};
+    forum.forEach(function (f) { if (f.milikku) o[f.no] = f.jawaban.length; });
+    tulis(LIHAT, o);
+    gambarPintasan();
+  }
+
+  /** Di halaman depan: jawaban baru untuk pertanyaan sendiri + pertanyaan sales lain yang belum dijawab. */
+  function gambarPintasan() {
+    if (!forum) return;
+    var lihat = baca(LIHAT) || {};
+    var dijawab = forum.filter(function (f) { return f.milikku && f.jawaban.length > (lihat[f.no] || 0); });
+    var tunggu = forum.filter(function (f) { return !f.milikku && !f.jawaban.length && !f.menunggu.length; });
+    var n = dijawab.length + tunggu.length;
+    $('lencana').hidden = !n;
+    $('lencana').textContent = n;
+    function tombol(f, ket) { return '<button type="button" class="pintas" data-no="' + f.no + '"><span>' + esc(ket) + '</span>' + esc(f.tanya) + '</button>'; }
+    var h = '';
+    if (dijawab.length) h += '<div class="label-hasil">Pertanyaanmu sudah dijawab</div>' +
+      dijawab.map(function (f) { return tombol(f, f.jawaban.length + ' jawaban'); }).join('');
+    if (tunggu.length) h += '<div class="label-hasil">Sales lain butuh jawaban</div>' +
+      tunggu.slice(0, 3).map(function (f) { return tombol(f, 'Sales ' + f.area); }).join('');
+    $('pintasan').innerHTML = h;
+  }
+  $('pintasan').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.pintas');
+    if (b) bukaForum(b.getAttribute('data-no'));
+  });
+  function bukaForum(no) {
+    bukaTab('forum');
+    gulirKe(no);
+    muatForum(no);
+  }
+  function gulirKe(no) {
+    var k = $('daftarForum').querySelector('[data-no="' + no + '"]');
+    if (k) window.scrollTo(0, k.getBoundingClientRect().top + window.pageYOffset - document.querySelector('header.kepala').offsetHeight - 12);
+  }
+
+  function gambarForum(fokus) {
+    // jawaban yang sedang diketik tidak boleh hilang saat daftar dimuat ulang
+    var ketik = {}, aktif = document.activeElement && document.activeElement.getAttribute('data-ketik');
+    Array.prototype.forEach.call($('daftarForum').querySelectorAll('textarea'), function (t) { if (t.value) ketik[t.getAttribute('data-ketik')] = t.value; });
+    $('daftarForum').innerHTML = forum.map(function (f) {
+      return '<article class="kartu" data-no="' + f.no + '"><div class="meta">' + (f.milikku ? '<b>Pertanyaanmu</b>' : 'Sales ' + esc(f.area)) + ' · ' + esc(f.waktu) +
+        (f.ditanya > 1 ? ' · ditanya ' + f.ditanya + ' kali' : '') + '</div><h3 class="tny">' + esc(f.tanya) + '</h3>' +
+        (f.jawaban.length ? f.jawaban.map(function (j) {
+          return '<div class="jwb"><div class="oleh"><b>' + esc(j.nama) + '</b> · ' + esc(j.area) + '</div><div class="teks">' + esc(j.teks) + '</div></div>';
+        }).join('') : f.menunggu.length ? '' : '<div class="meta">Belum ada jawaban.</div>') +
+        f.menunggu.map(function (j) {
+          return '<div class="jwb"><div class="oleh"><b>Jawabanmu</b> · sedang dicek, belum tampil ke sales lain</div><div class="teks">' + esc(j) + '</div></div>';
+        }).join('') +
+        '<form><textarea data-ketik="' + f.no + '" maxlength="1000" aria-label="Jawabanmu" placeholder="' +
+        (f.milikku ? 'Sudah beres? Tulis cara kamu mengatasinya' : 'Tulis cara kamu mengatasinya') + '"></textarea>' +
+        '<button class="tombol" type="submit">Kirim jawaban</button><div class="pesan" hidden></div></form></article>';
+    }).join('') || '<div class="kosong"><b>Belum ada pertanyaan baru</b>Kalau ada masalah yang belum ada di materi PS, nanti muncul di sini.</div>';
+    Array.prototype.forEach.call($('daftarForum').querySelectorAll('textarea'), function (t) {
+      var no = t.getAttribute('data-ketik');
+      if (ketik[no]) t.value = ketik[no];
+      if (aktif === no) t.focus({ preventScroll: true });
+    });
+    if (fokus) gulirKe(fokus);
+  }
+
+  $('daftarForum').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var form = ev.target, t = form.querySelector('textarea'), b = form.querySelector('button'), p = form.querySelector('.pesan');
+    var no = Number(t.getAttribute('data-ketik'));
+    function gagal(x) { p.textContent = x; p.hidden = false; b.disabled = false; b.textContent = 'Kirim jawaban'; t.readOnly = false; }
+    p.hidden = true;
+    if (t.value.trim().length < 10) { gagal('Tulis jawabannya lebih lengkap, minimal satu kalimat.'); return; }
+    b.disabled = true; b.textContent = 'Mengirim...'; t.readOnly = true;
+    kirim(denganSesi({ aksi: 'jawab', no: no, jawaban: t.value })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (!r.ok) { gagal(r.pesan || 'Gagal mengirim.'); return; }
+      t.value = '';
+      b.textContent = 'Terkirim';
+      return muatForum(no);
+    }).catch(function () { gagal('Tidak tersambung. Jawabanmu masih ada di sini, tekan kirim lagi.'); });
   });
 
   /* ---------- tanya ---------- */
@@ -418,6 +629,20 @@
     }).then(function () { b.disabled = false; b.textContent = 'Cari solusi'; });
   });
 
+  function tombolAjukan() { return '<button type="button" class="tombol kedua" id="ajukan">Tanyakan ke sales lain</button>'; }
+  function pasangAjukan(logId) {
+    var b = $('ajukan');
+    b.addEventListener('click', function () {
+      b.disabled = true; b.textContent = 'Mengirim...';
+      kirim(denganSesi({ aksi: 'ajukan', logId: logId })).then(function (r) {
+        if (cekDitolak(r)) return;
+        if (!r.ok) { b.textContent = r.pesan || 'Gagal mengirim.'; return; }
+        bukaForum(r.forum.no);
+        b.textContent = 'Sudah tampil di Bantu Jawab';
+      }).catch(function () { b.disabled = false; b.textContent = 'Tidak tersambung, tekan lagi'; });
+    });
+  }
+
   function tampilHasil(r) {
     var h = '';
     if (r.hasil && r.hasil.length) {
@@ -440,11 +665,20 @@
     } else if (r.status === 'DI LUAR TOPIK') {
       h = '<div class="kosong"><b>Di luar bahan PS</b>App ini khusus masalah pekerjaan sales di lapangan. Coba tulis masalah dengan toko, order, stok, program, atau promotor.</div>';
     } else {
-      h = '<div class="kosong"><b>Belum ada di bank PS</b>Pertanyaanmu sudah dicatat dan diteruskan ke trainer sebagai bahan PS baru.<br>' +
-        'Sementara itu, diskusikan dengan leader / TS-mu.' +
+      h = '<div class="kosong"><b>Belum ada di bank PS</b>' + (r.forum
+        ? (r.forum.baru ? 'Pertanyaanmu sekarang tampil ke sales lain, supaya yang pernah mengalami bisa menjawab.'
+                        : 'Sales lain pernah menanyakan hal yang mirip. Cek jawabannya di sini.') +
+          '<button type="button" class="tombol kedua" id="lihatForum">Lihat pertanyaannya</button>'
+        : 'Pertanyaanmu sudah dicatat sebagai bahan PS baru. Sementara itu, diskusikan dengan leader / TS-mu.' +
+          (r.kataKunci ? tombolAjukan() : '')) +
         (r.kataKunci ? '<br><br><small>AI sedang sibuk, ini hasil pencarian kata kunci. Coba tulis dengan kata lain atau ulangi sebentar lagi.</small>' : '') + '</div>';
     }
     $('hasil').innerHTML = h;
+    if (r.forum) {
+      $('lihatForum').addEventListener('click', function () { bukaForum(r.forum.no); });
+      muatForum();
+    }
+    if ($('ajukan')) pasangAjukan(r.logId);
     var n = $('hasil').querySelector('.nilai');
     if (n) n.addEventListener('click', function (ev) {
       var btn = ev.target.closest('button');
@@ -454,7 +688,8 @@
       kirim(denganSesi({ aksi: 'nilai', logId: n.getAttribute('data-log'), membantu: nilai })).then(function (r2) {
         if (cekDitolak(r2)) return;
         n.innerHTML = nilai === 'YA' ? '<span class="ok">&#10003; Terima kasih!</span>'
-          : '<span>Terima kasih, masukanmu dicatat untuk trainer. Kalau masih bingung, tanyakan ke leader / TS.</span>';
+          : '<span>Terima kasih, masukanmu dicatat untuk trainer. Kalau masih bingung, tanyakan ke leader / TS.</span>' + tombolAjukan();
+        if ($('ajukan')) pasangAjukan(r.logId);
       }).catch(function () {
         Array.prototype.forEach.call(n.querySelectorAll('button'), function (x) { x.disabled = false; });
       });
@@ -557,6 +792,7 @@
         kodeLink = '';
         tampilUtama();
         muatBank();
+        muatForum().then(tawarkan);
       }
     }).catch(function () {});
   } else {
