@@ -116,10 +116,20 @@
   .kartu textarea { margin-top:6px; }
   .pintas { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--garis); border-radius:12px; padding:12px 14px; margin-bottom:8px; color:inherit; overflow-wrap:anywhere; }
   .pintas span { display:block; font-size:13px; color:var(--abu); }
+  nav.tab.empat button { flex:1 1 auto; font-size:14px; }
+  nav.tab.empat .lencana { margin-left:3px; min-width:18px; padding:0 5px; font-size:12px; line-height:18px; }
+  .cap { display:inline-block; font-size:12.5px; font-weight:700; border-radius:6px; padding:2px 8px; margin-top:6px; background:#fef3c7; color:#7c4a03; }
+  .cap.YA { background:#dcfce7; color:#166534; }
+  .cap.TIDAK { background:#f1f2f4; color:#4b5563; }
+  .putus { display:flex; gap:8px; margin-top:10px; }
+  .putus button { flex:1; border:1.5px solid var(--navy); background:#fff; color:var(--navy); border-radius:9px; padding:10px 6px; font-weight:700; font-size:14.5px; }
+  .putus button.isi { background:var(--navy); color:#fff; }
+  .putus button:disabled { opacity:.5; }
+  .putus button.ubah { flex:none; border:0; padding:6px 0; font-weight:600; font-size:14px; text-decoration:underline; }
   .tirai { position:fixed; inset:0; z-index:20; background:rgba(20,28,48,.6); display:flex; align-items:flex-end; justify-content:center; }
   .ajakan { background:#fff; width:100%; max-width:480px; max-height:92vh; overflow:auto; border-radius:20px 20px 0 0; padding:22px 20px calc(18px + env(safe-area-inset-bottom)); }
   @media (min-width:520px) { .tirai { align-items:center; } .ajakan { border-radius:20px; } }
-  .ajakan h2 { margin:0; font-size:20px; line-height:1.3; color:var(--navy); }
+  .ajakan h2 { margin:0; font-size:20px; line-height:1.3; color:var(--navy); outline:none; }
   .ajakan .soal { margin:14px 0 0; background:var(--gading); border-radius:12px; padding:13px 15px; overflow-wrap:anywhere; font-size:17px; }
   .ajakan .soal span { display:block; font-size:13px; color:var(--abu); }
   .ajakan textarea { margin-top:12px; }
@@ -176,10 +186,11 @@
       <div class="mini">PS</div>
       <div class="nama"><b id="namaSales">-</b><span id="areaSales"></span></div>
     </div>
-    <nav class="tab">
-      <button type="button" data-tab="tanya" class="aktif">Tanya Masalah</button>
+    <nav class="tab" id="navTab">
+      <button type="button" data-tab="tanya" class="aktif" id="tombolTabTanya">Tanya Masalah</button>
       <button type="button" data-tab="forum">Bantu Jawab<span class="lencana" id="lencana" hidden></span></button>
       <button type="button" data-tab="semua">Semua PS</button>
+      <button type="button" data-tab="pantau" id="tombolPantau" hidden>Pantau<span class="lencana" id="lencanaPantau" hidden></span></button>
     </nav>
   </header>
 
@@ -196,7 +207,7 @@
           <button type="button">Toko susah dihubungi, WA tidak dibalas</button>
         </div>
         <button class="tombol" id="tombolTanya" type="submit">Cari solusi</button>
-        <p style="margin:10px 0 0;font-size:13px">Kalau belum ada solusinya, pertanyaanmu tampil ke sales lain supaya bisa dibantu. Namamu tidak ditampilkan, hanya areamu.</p>
+        <p style="margin:10px 0 0;font-size:13px">Kalau belum ada solusinya, pertanyaanmu tampil ke sales lain supaya bisa dibantu. Sales lain hanya melihat areamu. Namamu hanya terlihat oleh Tim Support dan HRD.</p>
       </form>
 
       <div class="pasang" id="ajakPasang" hidden>
@@ -213,6 +224,12 @@
     <div id="tabForum" hidden>
       <p class="jumlah">Masalah yang belum ada di materi PS. Pernah mengalami? Bagikan caramu mengatasinya.</p>
       <div id="daftarForum"></div>
+    </div>
+
+    <!-- TAB PANTAU (hanya TIM SUPPORT & HRD; server yang memutuskan) -->
+    <div id="tabPantau" hidden>
+      <p class="jumlah">Pertanyaan baru, siapa yang bertanya, dan semua jawaban sales. Jawaban baru terlihat sales lain setelah kamu tekan Tampilkan.</p>
+      <div id="daftarPantau"></div>
     </div>
 
     <!-- TAB SEMUA PS -->
@@ -337,6 +354,8 @@
     sesi = null; bank = null; sudahDilihat = {}; forum = null;
     tutupAjakan();
     $('daftarForum').innerHTML = ''; $('pintasan').innerHTML = ''; $('lencana').hidden = true;
+    aturPantau(null); $('daftarPantau').innerHTML = '';
+    bukaTab('tanya');
     if (!simpanKunci) tulis(SIMPAN, null);
     $('hasil').innerHTML = '';
     $('daftarPs').innerHTML = '';
@@ -434,8 +453,10 @@
     $('tabTanya').hidden = nama !== 'tanya';
     $('tabForum').hidden = nama !== 'forum';
     $('tabSemua').hidden = nama !== 'semua';
+    $('tabPantau').hidden = nama !== 'pantau';
     if (nama === 'semua' && !bank) muatBank();
     if (nama === 'forum') { tandaiDilihat(); muatForum(); }
+    if (nama === 'pantau') muatPantau();
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav.tab button'), function (b) {
@@ -453,6 +474,7 @@
       if (cekDitolak(r)) return;
       if (!r.ok) throw new Error(r.pesan);
       forum = r.forum || [];
+      aturPantau(r.pantau);
       terakhirMuat = Date.now();
       if (!$('tabForum').hidden) tandaiDilihat();
       gambarForum(fokus);
@@ -461,6 +483,60 @@
       if (!forum) $('daftarForum').innerHTML = '<div class="pesan">Pertanyaan belum bisa dimuat. Cek sinyal lalu buka tab ini lagi.</div>';
     });
   }
+
+  /* ---------- Pantau: TIM SUPPORT & HRD ---------- */
+  var pantau = null;
+  function aturPantau(p) {
+    $('tombolPantau').hidden = !p;
+    $('navTab').classList.toggle('empat', !!p);
+    $('tombolTabTanya').textContent = p ? 'Tanya' : 'Tanya Masalah';
+    $('lencanaPantau').hidden = !p || !p.menunggu;
+    $('lencanaPantau').textContent = p ? p.menunggu : '';
+    if (!p) { pantau = null; if (!$('tabPantau').hidden) bukaTab('tanya'); }
+  }
+  function muatPantau() {
+    if (!sesi) return Promise.resolve();
+    if (!pantau) $('daftarPantau').innerHTML = '<div class="memuat"><div class="putar"></div><span>Memuat pertanyaan...</span></div>';
+    return kirim(denganSesi({ aksi: 'pantau' })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (!r.ok) { $('daftarPantau').innerHTML = '<div class="pesan">' + esc(r.pesan) + '</div>'; return; }
+      pantau = r.daftar || [];
+      gambarPantau();
+    }).catch(function () {
+      if (!pantau) $('daftarPantau').innerHTML = '<div class="pesan">Belum bisa dimuat. Cek sinyal lalu buka tab ini lagi.</div>';
+    });
+  }
+  function gambarPantau() {
+    var n = 0;
+    $('daftarPantau').innerHTML = pantau.map(function (f) {
+      return '<article class="kartu"><div class="meta">Dari <b style="color:var(--navy)">' + esc(f.nama) + '</b> · ' + esc(f.area) + '<br>' + esc(f.waktu) +
+        (f.ditanya > 1 ? ' · ditanya ' + f.ditanya + ' kali' : '') + '</div><h3 class="tny">' + esc(f.tanya) + '</h3>' +
+        (f.jawaban.map(function (j) {
+          var tunggu = j.status === 'MENUNGGU';
+          if (tunggu) n++;
+          function t(nilai, teks, kelas) { return '<button type="button" class="' + kelas + '" data-no="' + f.no + '" data-j="' + j.noJawab + '" data-n="' + nilai + '">' + teks + '</button>'; }
+          return '<div class="jwb"><div class="oleh"><b>' + esc(j.nama) + '</b> · ' + esc(j.area) + ' · ' + esc(j.waktu) + '</div><div class="teks">' + esc(j.teks) + '</div>' +
+            '<span class="cap ' + j.status + '">' + (tunggu ? 'Menunggu dinilai' : (j.status === 'YA' ? 'Tampil ke sales' : 'Tidak ditampilkan') + (j.oleh ? ' · dinilai ' + esc(j.oleh) : '')) + '</span>' +
+            '<div class="putus">' + (tunggu ? t('YA', 'Tampilkan', 'isi') + t('TIDAK', 'Jangan tampilkan', '')
+              : j.status === 'YA' ? t('TIDAK', 'Batalkan, jangan tampilkan', 'ubah') : t('YA', 'Tampilkan ke sales', 'ubah')) + '</div><div class="pesan" hidden></div></div>';
+        }).join('') || '<div class="meta">Belum ada jawaban.</div>') + '</article>';
+    }).join('') || '<div class="kosong"><b>Belum ada pertanyaan baru</b>Pertanyaan sales yang belum ada di materi PS akan muncul di sini.</div>';
+    $('lencanaPantau').hidden = !n;
+    $('lencanaPantau').textContent = n;
+  }
+  $('daftarPantau').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.putus button');
+    if (!b) return;
+    var kotak = b.closest('.jwb'), p = kotak.querySelector('.pesan'), semua = kotak.querySelectorAll('.putus button'), teks = b.textContent;
+    function kunciTombol(x) { Array.prototype.forEach.call(semua, function (y) { y.disabled = x; }); }
+    function gagal(x) { p.textContent = x; p.hidden = false; b.textContent = teks; kunciTombol(false); }
+    p.hidden = true; kunciTombol(true); b.textContent = 'Menyimpan...';
+    kirim(denganSesi({ aksi: 'putuskan', no: Number(b.getAttribute('data-no')), noJawab: Number(b.getAttribute('data-j')), tampil: b.getAttribute('data-n') })).then(function (r) {
+      if (cekDitolak(r)) return;
+      if (!r.ok) { gagal(r.pesan || 'Gagal menyimpan.'); return; }
+      return muatPantau();
+    }).catch(function () { gagal('Tidak tersambung. Tekan lagi.'); });
+  });
 
   /* ---------- pop up ajakan menjawab ---------- */
   var LEWATI = 'ps_sales_lewati';     // nomor pertanyaan yang sudah ditawarkan di HP ini (tidak ditawarkan dua kali)
