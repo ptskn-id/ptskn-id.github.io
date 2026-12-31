@@ -310,6 +310,7 @@
   .pratinjau b{color:var(--teks)}
   .hasil-aksi{margin-bottom:18px}
   .hasil-aksi .kartu{margin-bottom:0}
+  .lbr td{vertical-align:top} .lbr td.w,.lbr td.n{white-space:nowrap} .lbr tr.beda td,.lbr tr.beda:hover td{background:var(--waspada-bg)}
   .riw td{font-size:12.5px;vertical-align:top}
   .riw td.w{white-space:nowrap;color:var(--teks-2)}
   .riw .aksi-l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--teks-2)}
@@ -444,6 +445,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]uji=1/.test(loc
       <button data-t="beranda" class="aktif"><span data-ic="rumah"></span><span class="lbl">Beranda</span></button>
       <button data-t="inout"><span data-ic="pintu"></span><span class="lbl">Masuk &amp; Keluar</span><span id="lencanaInout"></span></button>
       <button data-t="admin"><span data-ic="dokumen"></span><span class="lbl">Administrasi</span><span id="lencanaAdmin"></span></button>
+      <button data-t="lembur"><span data-ic="jam"></span><span class="lbl">Lembur</span></button>
       <button data-t="kelengkapan"><span data-ic="users"></span><span class="lbl">Data Karyawan</span></button>
       <button data-t="idcard"><span data-ic="kartu"></span><span class="lbl">ID Card</span></button>
       <button data-t="cocok"><span data-ic="tautan"></span><span class="lbl">Cocokkan Nama</span><span id="lencanaCocok"></span></button>
@@ -475,10 +477,12 @@ var SERVER_KTP = 'https://script.google.com/macros/s/AKfycbwUqzpljWlkGe3I7uAT3pY
 var LINK_FORM = 'https://ptskn-id.github.io/data-karyawan/';
 
 // Link Sheet TIDAK ditulis di sini (kode halaman bisa dibaca siapa saja) - dikirim server setelah PIN benar (D.tautan).
+var LINK_LEMBUR = 'https://ptskn-id.github.io/lembur/';
 var APLIKASI = [
   { g: 'Data karyawan', t: 'Form Database Karyawan', d: 'Link untuk karyawan isi / lengkapi data diri (NIK, rekening, kontak darurat, KTP).', u: LINK_FORM },
   { g: 'Kehadiran', t: 'Laporan HRD & Absensi Harian', d: 'Input absensi harian (DingTalk + tim lapangan), rekap mingguan, laporan ke owner, unduh data Tutup Buku.', u: 'https://script.google.com/macros/s/AKfycbxM3Jd7wgIeYn9dObbYi6EcqTFXlSwK8UOkjDZQIu1RcImSDfXkgEnXfSdVomCaxKEGKg/exec' },
   { g: 'Kehadiran', t: 'Tutup Buku Absensi', d: 'Hitung potongan telat & uang absen per periode 15-14.', u: 'https://claude.ai/artifact/VEBffJ8w5jsM1e9L2XXcnh' },
+  { g: 'Kehadiran', t: 'Lembur (untuk leader)', d: 'Halaman leader untuk mencatat siapa yang lembur. Rekapnya ada di menu Lembur portal ini.', u: LINK_LEMBUR },
   { g: 'Cuti', t: 'APP CUTI SKN', d: 'Halaman untuk karyawan & leader: cek sisa, ajukan cuti, ACC leader. ACC HR bukan di sini, tapi di Sheet MASTER CUTI.', u: 'https://script.google.com/macros/s/AKfycbzUum_xvx64hBEdeUeLTNfJzhDyBwsY45yZXl6-6L6DSfJU86v6Dn5zeU7j228XhRST/exec' },
   { g: 'BPJS', t: 'BPJS Kesehatan (SKN + RBN)', d: 'Buat laporan bulanan BPJS Kesehatan dari file iuran.', u: 'https://ptskn-id.github.io/bpjs-kesehatan/' }
 ];
@@ -533,7 +537,7 @@ function kirim(aksi, data) {
     });
   });
 }
-var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'fotoKtp', 'adminDataSurat', 'adminLihat'];
+var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'fotoKtp', 'adminDataSurat', 'adminLihat', 'lemburBulan'];
 function hubungi(data, sisa) {
   return fetch(SERVER, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
     .then(function (r) { return r.json(); })
@@ -559,6 +563,7 @@ var JUDUL = {
   beranda: ['Beranda', 'Ringkasan kelengkapan data karyawan dan cuti'],
   inout: ['Masuk & Keluar', 'Tambah karyawan baru dan proses karyawan keluar, sekali isi langsung ke semua Sheet HRD'],
   admin: ['Administrasi', 'Karyawan baru yang belum dan sudah diadministrasi (surat-surat masuk kerja)'],
+  lembur: ['Lembur', 'Rekap lembur per bulan dari isian leader'],
   kelengkapan: ['Data Karyawan', 'Status pengisian Database Karyawan per orang, dari daftar RAW DATA'],
   idcard: ['ID Card', 'Karyawan aktif di RAW DATA yang sudah dan belum punya ID card digital'],
   cocok: ['Cocokkan Nama', 'Isian Database Karyawan yang belum terpasang ke nama di RAW DATA'],
@@ -601,6 +606,7 @@ function kerangkaMuat() {
   return '<div class="kerangka-muat"><div class="grid-atas"><div class="tulang" style="height:280px"></div><div class="tulang" style="height:280px"></div></div><div class="tulang" style="height:360px"></div></div>';
 }
 function muat() {
+  lembur.isi = null; lembur.galat = '';
   if (tabAktif !== 'aplikasi') $('isi').innerHTML = kerangkaMuat();
   $('tombolMuat').disabled = true;
   $('waktu').textContent = 'Memuat data...';
@@ -640,6 +646,7 @@ function gambar() {
   if (tabAktif === 'beranda') $('isi').innerHTML = htmlBeranda();
   else if (tabAktif === 'inout') { $('isi').innerHTML = htmlInout(); pasangInout(); }
   else if (tabAktif === 'admin') $('isi').innerHTML = htmlAdmin();
+  else if (tabAktif === 'lembur') { $('isi').innerHTML = htmlLembur(); pasangLembur(); }
   else if (tabAktif === 'kelengkapan') { $('isi').innerHTML = htmlKelengkapan(); pasangSaringan(); gambarTabel(); }
   else if (tabAktif === 'idcard') { $('isi').innerHTML = htmlIdcard(); if (D.kartu && !D.kartu.galat) { pasangSaringanKartu(); gambarTabelKartu(); } }
   else if (tabAktif === 'cocok') $('isi').innerHTML = htmlCocok();
@@ -1090,6 +1097,95 @@ function gambarTabelKartu() {
       '<td><span class="st ' + kelas[st] + '">' + LABEL_KARTU[st] + '</span></td>' +
       '<td class="n">' + (x.kartu ? '<a class="tautan-btn" href="' + esc(D.urlKartu + encodeURIComponent(x.kartu.id)) + '" target="_blank" rel="noopener">Buka ' + ic('keluarPanah') + '</a>' : '<span class="redup-3">-</span>') + '</td></tr>';
   }).join('') : '<tr><td colspan="4"><div class="kosong"><h3>Tidak ada yang cocok</h3><div class="redup">Coba ubah saringan atau kata pencarian.</div></div></td></tr>';
+}
+
+/* ===== LEMBUR ===== */
+var BULAN_PENUH = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+// awal bulan (tgl 1-10) HRD menarik data bulan lalu, jadi itu yang dibuka lebih dulu
+function bulanAwal() { var d = new Date(); if (d.getDate() <= 10) d = new Date(d.getFullYear(), d.getMonth() - 1, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+var lembur = { bulan: bulanAwal(), isi: null, waktu: '', galat: '', tampil: 'tanggal', cari: '', divisi: '', wilayah: '', pt: '' };
+function namaBulan(b) { return BULAN_PENUH[+b.slice(5) - 1] + ' ' + b.slice(0, 4); }
+function pilihanBulan() { // 12 bulan terakhir
+  var d = new Date(), o = [];
+  for (var i = 0; i < 12; i++) { var x = new Date(d.getFullYear(), d.getMonth() - i, 1); o.push(x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2)); }
+  return o;
+}
+function muatLembur() {
+  var b = lembur.bulan; lembur.isi = null; lembur.galat = '';
+  gambarLembur();
+  kirim('lemburBulan', { bulan: b }).then(function (r) {
+    if (b !== lembur.bulan) return; // bulan sudah diganti lagi
+    if (r.ok) { lembur.isi = r.isi; lembur.waktu = r.waktu; } else lembur.galat = r.pesan;
+    if (tabAktif === 'lembur' && $('lIsi')) { isiSaringLembur(); gambarLembur(); }
+  });
+}
+function htmlLembur() {
+  return '<div class="kartu"><div class="alat">' +
+    '<div class="cari">' + ic('cari') + '<input id="lCari" placeholder="Cari nama karyawan..." value="' + esc(lembur.cari) + '"></div>' +
+    '<select id="lBulan" aria-label="Bulan">' + pilihanBulan().map(function (b) { return '<option value="' + b + '"' + (b === lembur.bulan ? ' selected' : '') + '>' + namaBulan(b) + '</option>'; }).join('') + '</select>' +
+    '<select id="lDivisi" aria-label="Divisi"></select><select id="lWilayah" aria-label="Wilayah"></select><select id="lPt" aria-label="RBN atau SKN"></select></div>' +
+    '<div id="lPesan"></div><div class="ringkas-saring" id="lJumlah"></div><div class="bungkus" id="lIsi"></div></div>';
+}
+function isiSaringLembur() {
+  var s = lembur.isi || [];
+  [['lDivisi', 'divisi', 'Semua divisi'], ['lWilayah', 'wilayah', 'Semua wilayah'], ['lPt', 'pt', 'RBN dan SKN']].forEach(function (a) {
+    var o = uniq(s.map(function (x) { return x[a[1]]; }));
+    if (lembur[a[1]] && o.indexOf(lembur[a[1]]) < 0) o.push(lembur[a[1]]); // saringan yang sedang dipakai tetap terlihat
+    $(a[0]).innerHTML = opsi(o, lembur[a[1]], a[2]);
+  });
+}
+function pasangLembur() {
+  isiSaringLembur();
+  [['lCari', 'cari', 'input'], ['lDivisi', 'divisi', 'change'], ['lWilayah', 'wilayah', 'change'], ['lPt', 'pt', 'change']].forEach(function (a) {
+    $(a[0]).addEventListener(a[2], function () { lembur[a[1]] = this.value; gambarLembur(); });
+  });
+  $('lBulan').addEventListener('change', function () { lembur.bulan = this.value; $('lPesan').innerHTML = ''; muatLembur(); });
+  if (lembur.isi || lembur.galat) gambarLembur(); else muatLembur();
+}
+function lemburTersaring() {
+  var c = lembur.cari.toUpperCase().trim();
+  return (lembur.isi || []).filter(function (x) {
+    return (!lembur.divisi || x.divisi === lembur.divisi) && (!lembur.wilayah || x.wilayah === lembur.wilayah) && (!lembur.pt || x.pt === lembur.pt) && (!c || x.nama.toUpperCase().indexOf(c) >= 0);
+  });
+}
+function lemburPerOrang(L) {
+  var o = {};
+  L.forEach(function (x) {
+    var p = o[x.nama] = o[x.nama] || { nama: x.nama, divisi: x.divisi, wilayah: x.wilayah, n: 0, rbn: 0, skn: 0, tgl: [], ket: [] };
+    p.n++; if (x.pt === 'RBN') p.rbn++; else if (x.pt === 'SKN') p.skn++;
+    p.tgl.push(+x.tgl.slice(8)); if (x.ket && p.ket.indexOf(x.ket) < 0) p.ket.push(x.ket);
+  });
+  return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.n - a.n || a.nama.localeCompare(b.nama); });
+}
+function tampilLembur(t) { lembur.tampil = t; gambarLembur(); }
+function gambarLembur() {
+  if (tabAktif !== 'lembur' || !$('lIsi')) return;
+  if (lembur.galat) { $('lJumlah').innerHTML = ''; $('lIsi').innerHTML = '<div class="kosong"><h3>Data lembur belum terbuka</h3><div class="redup">' + esc(lembur.galat) + '</div></div>'; return; }
+  if (!lembur.isi) { $('lJumlah').innerHTML = ''; $('lIsi').innerHTML = '<div class="kosong"><div class="redup">Memuat lembur ' + namaBulan(lembur.bulan) + '...</div></div>'; return; }
+  var L = lemburTersaring(), P = lemburPerOrang(L), hal = lembur.tampil;
+  $('lJumlah').innerHTML = [['tanggal', 'Per tanggal', L.length + ' lembur'], ['orang', 'Per orang', P.length + ' orang']].map(function (a) {
+    return '<button class="pil' + (hal === a[0] ? ' aktif' : '') + '" onclick="tampilLembur(\'' + a[0] + '\')">' + a[1] + ' <b>' + a[2] + '</b></button>'; }).join('') +
+    '<span class="kanan"><a class="btn kecil" href="' + LINK_LEMBUR + '" target="_blank" rel="noopener">Isi lembur ' + ic('keluarPanah') + '</a></span>';
+  if (!L.length) { $('lIsi').innerHTML = '<div class="kosong"><h3>' + (lembur.isi.length ? 'Tidak ada yang cocok' : 'Belum ada lembur di ' + namaBulan(lembur.bulan)) + '</h3><div class="redup">' + (lembur.isi.length ? 'Coba ubah saringan atau kata pencarian.' : 'Data muncul setelah leader mengisi.') + '</div></div>'; return; }
+  function siapa(x) { return '<div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc([x.divisi, x.wilayah].filter(Boolean).join(' \u00b7 ')) + '</div>'; }
+  $('lIsi').innerHTML = hal === 'orang' ?
+    '<table class="lbr"><thead><tr><th>Karyawan</th><th class="n">Lembur</th><th>Tanggal</th><th class="opsional">Keterangan</th></tr></thead><tbody>' + P.map(function (p) {
+      return '<tr><td>' + siapa(p) + '</td><td class="n"><b>' + p.n + ' kali</b></td><td>' + p.tgl.join(', ') + '</td><td class="opsional">' + esc(p.ket.join(', ')) + '</td></tr>'; }).join('') + '</tbody></table>' :
+    '<table class="lbr"><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Jam pulang</th><th class="opsional">Keterangan</th><th class="opsional">RBN/SKN</th><th class="opsional">Diisi</th><th></th></tr></thead><tbody>' + L.map(function (x) {
+      return '<tr' + (x.alasan ? ' class="beda"' : '') + '><td class="w">' + tglIndo(x.tgl).replace(/ \d{4}$/, '') + '</td><td>' + siapa(x) + '<div class="sub hp-saja">' + esc(x.ket + ' \u00b7 ' + x.pt) + '</div></td>' +
+        '<td><b>' + esc(x.jam) + '</b>' + (x.alasan ? '<div class="sub">DingTalk ' + esc(x.ding || 'kosong') + '. ' + esc(x.alasan) + '</div>' : '') + '</td>' +
+        '<td class="opsional">' + esc(x.ket) + '</td><td class="opsional">' + esc(x.pt) + '</td><td class="opsional">' + esc(x.oleh) + '</td>' +
+        '<td class="n"><button class="btn kecil" data-batal="' + esc(x.id) + '" onclick="batalLembur(this)">Batalkan</button></td></tr>'; }).join('') + '</tbody></table>';
+}
+function batalLembur(tb) {
+  var id = tb.getAttribute('data-batal'), x = (lembur.isi || []).filter(function (r) { return r.id === id; })[0];
+  if (!x || !confirm('Batalkan lembur ' + x.nama + ' tanggal ' + tglIndo(x.tgl) + '?')) return;
+  tb.disabled = true; tb.textContent = 'Membatalkan...';
+  kirim('lemburBatal', { id: id }).then(function (r) {
+    if (r.ok && lembur.isi) lembur.isi = lembur.isi.filter(function (y) { return y.id !== id; });
+    gambarLembur();
+    if ($('lPesan')) $('lPesan').innerHTML = r.ok ? pesan('sukses', 'Lembur ' + esc(x.nama) + ' tanggal ' + tglIndo(x.tgl) + ' sudah dibatalkan.') : pesan('salah', esc(r.pesan));
+  });
 }
 
 /* ===== COCOKKAN NAMA ===== */
@@ -1983,10 +2079,11 @@ var XLSX_MINI = (function () {
   function lembarXml(L) {
     var hb = 4, n = L.kolom.length, akhir = hb + L.baris.length;
     var lebar = L.kolom.map(function (k, j) {
-      var m = String(k).length; L.baris.forEach(function (r) { m = Math.max(m, String(r[j] == null ? '' : r[j]).length); });
+      var m = String(k).length; L.baris.forEach(function (r) { var v = r[j] && r[j].jenis ? 'dd/mm/yyyy' : r[j]; m = Math.max(m, String(v == null ? '' : v).length); });
       return Math.min(Math.max(m + 2, 8), 60);
     });
-    function sel(r, c, v, gaya) {
+    function sel(r, c, v, gaya) { // v boleh { jenis: 'tgl'|'jam', v: angka Excel }; baris kuning = gaya 4
+      if (v && v.jenis) { gaya = (v.jenis === 'tgl' ? 5 : 7) + (gaya === 4 ? 1 : 0); v = v.v; }
       var ref = kol(c) + r, s = gaya ? ' s="' + gaya + '"' : '';
       if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + s + '><v>' + v + '</v></c>';
       if (v === '' || v == null) return gaya ? '<c r="' + ref + '"' + s + '/>' : '';
@@ -1994,7 +2091,7 @@ var XLSX_MINI = (function () {
     }
     var rows = '<row r="1">' + sel(1, 0, L.judul, 2) + '</row><row r="2">' + sel(2, 0, L.keterangan, 3) + '</row>' +
       '<row r="' + hb + '">' + L.kolom.map(function (k, j) { return sel(hb, j, k, 1); }).join('') + '</row>' +
-      L.baris.map(function (r, i) { return '<row r="' + (hb + 1 + i) + '">' + r.map(function (v, j) { return sel(hb + 1 + i, j, v, 0); }).join('') + '</row>'; }).join('');
+      L.baris.map(function (r, i) { return '<row r="' + (hb + 1 + i) + '">' + r.map(function (v, j) { return sel(hb + 1 + i, j, v, L.kuning && L.kuning[i] ? 4 : 0); }).join('') + '</row>'; }).join('');
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + hb + '" topLeftCell="A' + (hb + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
       '<cols>' + lebar.map(function (w, j) { return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
@@ -2021,11 +2118,13 @@ var XLSX_MINI = (function () {
       lembar.map(function (L, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
       '<Relationship Id="rId' + (lembar.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' });
     files.push({ nama: 'xl/styles.xml', isi: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="hh:mm"/></numFmts>' +
       '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FFD7141B"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF667085"/><name val="Calibri"/></font></fonts>' +
-      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2329"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2329"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF3C4"/><bgColor indexed="64"/></patternFill></fill></fills>' +
       '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-      '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="top" wrapText="0"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
-      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+      '<cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="top" wrapText="0"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+      [[0, 3], [164, 0], [164, 3], [165, 0], [165, 3]].map(function (a) { return '<xf numFmtId="' + a[0] + '" fontId="0" fillId="' + a[1] + '" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"><alignment vertical="top"/></xf>'; }).join('') + '</cellXfs>' +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' });
     lembar.forEach(function (L, i) { files.push({ nama: 'xl/worksheets/sheet' + (i + 1) + '.xml', isi: lembarXml(L) }); });
     return zip(files);
@@ -2041,6 +2140,21 @@ function lembar(nama, judul, ket, kolom, baris) {
 var LABEL_CARA = { nik: 'Lewat NIK', nama: 'Nama sama', mirip: 'Nama mirip', manual: 'Dipasangkan HRD' };
 /** isi Excel sesuai menu yang sedang dibuka. Excel sengaja tanpa NIK, rekening, alamat, gaji. */
 function dataExcel(t) {
+  if (t === 'lembur') {
+    if (!lembur.isi) { alert('Data lembur belum selesai dimuat.'); return null; }
+    var LB = lemburTersaring(), judulL = 'Lembur ' + namaBulan(lembur.bulan);
+    if (!LB.length) { alert('Belum ada lembur untuk diunduh.'); return null; }
+    var tglX = function (s) { return { jenis: 'tgl', v: Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)) / 864e5 + 25569 }; };
+    var jamX = function (s, kosong) { var p = s.split(':'); return s ? { jenis: 'jam', v: (p[0] * 60 + +p[1]) / 1440 } : kosong; };
+    var ksL = ketSaring([['divisi', lembur.divisi], ['wilayah', lembur.wilayah], ['RBN/SKN', lembur.pt], ['cari', lembur.cari]]);
+    var rekapL = lembar('Rekap lembur', judulL, ksL, ['Tanggal', 'Nama', 'Divisi', 'Wilayah', 'Jam pulang', 'Keterangan', 'RBN/SKN', 'Jam DingTalk', 'Alasan beda jam', 'Diisi oleh'],
+      LB.map(function (x) { return [tglX(x.tgl), x.nama, x.divisi, x.wilayah, jamX(x.jam, ''), x.ket, x.pt, jamX(x.ding, 'kosong'), x.alasan, x.oleh]; }));
+    rekapL.kuning = LB.map(function (x) { return !!x.alasan; });
+    var orangL = lembar('Per orang', judulL + ' per orang', ksL, ['No', 'Nama', 'Divisi', 'Wilayah', 'Jumlah lembur', 'RBN', 'SKN', 'Tanggal', 'Keterangan'],
+      lemburPerOrang(LB).map(function (p, i) { return [i + 1, p.nama, p.divisi, p.wilayah, p.n, p.rbn, p.skn, p.tgl.join(', '), p.ket.join(', ')]; }));
+    [rekapL, orangL].forEach(function (l) { l.keterangan = 'Portal HRD SKN \u00b7 data per ' + lembur.waktu + ' \u00b7 ' + ksL; });
+    return { nama: judulL, lembar: [rekapL, orangL] };
+  }
   if (t === 'beranda') {
     var r = D.ringkas, c = D.cuti || {}, rk = D.kartu && D.kartu.ringkas;
     var ring = [['Karyawan aktif (RAW DATA)', r.total], ['Database lengkap', r.lengkap], ['Database belum lengkap', r.kurang], ['Database belum isi', r.belum],
