@@ -310,6 +310,9 @@
   .pratinjau b{color:var(--teks)}
   .hasil-aksi{margin-bottom:18px}
   .hasil-aksi .kartu{margin-bottom:0}
+  .cek-atas{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:14px 22px;font-size:13.5px}
+  .cek-atas>div{flex:1 1 300px} .cek-atas .sub{margin-top:3px} .cek-atas select{margin-left:6px;padding:7px 10px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;font:inherit}
+  .jam-cek{display:flex;flex-wrap:wrap;gap:6px} .jam-cek span{white-space:nowrap;background:var(--garis-2);border-radius:8px;padding:3px 8px;font-size:12.5px} .jam-cek span.libur{background:var(--waspada-bg)}
   .lbr td{vertical-align:top} .lbr td.w,.lbr td.n{white-space:nowrap} .lbr tr.beda td,.lbr tr.beda:hover td{background:var(--waspada-bg)}
   .riw td{font-size:12.5px;vertical-align:top}
   .riw td.w{white-space:nowrap;color:var(--teks-2)}
@@ -537,7 +540,7 @@ function kirim(aksi, data) {
     });
   });
 }
-var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'fotoKtp', 'adminDataSurat', 'adminLihat', 'lemburBulan'];
+var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'fotoKtp', 'adminDataSurat', 'adminLihat', 'lemburBulan', 'lemburCek'];
 function hubungi(data, sisa) {
   return fetch(SERVER, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
     .then(function (r) { return r.json(); })
@@ -1103,7 +1106,7 @@ function gambarTabelKartu() {
 var BULAN_PENUH = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 // awal bulan (tgl 1-10) HRD menarik data bulan lalu, jadi itu yang dibuka lebih dulu
 function bulanAwal() { var d = new Date(); if (d.getDate() <= 10) d = new Date(d.getFullYear(), d.getMonth() - 1, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
-var lembur = { bulan: bulanAwal(), isi: null, waktu: '', galat: '', tampil: 'tanggal', cari: '', divisi: '', wilayah: '', pt: '' };
+var lembur = { bulan: bulanAwal(), isi: null, waktu: '', galat: '', tampil: 'tanggal', cari: '', divisi: '', wilayah: '', pt: '', cek: null, cekGalat: '', lewat: '18:30' };
 function namaBulan(b) { return BULAN_PENUH[+b.slice(5) - 1] + ' ' + b.slice(0, 4); }
 function pilihanBulan() { // 12 bulan terakhir
   var d = new Date(), o = [];
@@ -1111,7 +1114,7 @@ function pilihanBulan() { // 12 bulan terakhir
   return o;
 }
 function muatLembur() {
-  var b = lembur.bulan; lembur.isi = null; lembur.galat = '';
+  var b = lembur.bulan; lembur.isi = null; lembur.galat = ''; lembur.cek = null; lembur.cekGalat = '';
   gambarLembur();
   kirim('lemburBulan', { bulan: b }).then(function (r) {
     if (b !== lembur.bulan) return; // bulan sudah diganti lagi
@@ -1127,7 +1130,8 @@ function htmlLembur() {
     '<div id="lPesan"></div><div class="ringkas-saring" id="lJumlah"></div><div class="bungkus" id="lIsi"></div></div>';
 }
 function isiSaringLembur() {
-  var s = lembur.isi || [];
+  var cek = lembur.tampil === 'cek', s = (lembur.isi || []).concat((cek && lembur.cek && lembur.cek.isi) || []);
+  $('lPt').style.display = cek ? 'none' : ''; // data absensi tidak mengenal RBN/SKN
   [['lDivisi', 'divisi', 'Semua divisi'], ['lWilayah', 'wilayah', 'Semua wilayah'], ['lPt', 'pt', 'RBN dan SKN']].forEach(function (a) {
     var o = uniq(s.map(function (x) { return x[a[1]]; }));
     if (lembur[a[1]] && o.indexOf(lembur[a[1]]) < 0) o.push(lembur[a[1]]); // saringan yang sedang dipakai tetap terlihat
@@ -1139,8 +1143,9 @@ function pasangLembur() {
   [['lCari', 'cari', 'input'], ['lDivisi', 'divisi', 'change'], ['lWilayah', 'wilayah', 'change'], ['lPt', 'pt', 'change']].forEach(function (a) {
     $(a[0]).addEventListener(a[2], function () { lembur[a[1]] = this.value; gambarLembur(); });
   });
-  $('lBulan').addEventListener('change', function () { lembur.bulan = this.value; $('lPesan').innerHTML = ''; muatLembur(); });
+  $('lBulan').addEventListener('change', function () { lembur.bulan = this.value; $('lPesan').innerHTML = ''; muatLembur(); if (lembur.tampil === 'cek') muatCekLembur(); });
   if (lembur.isi || lembur.galat) gambarLembur(); else muatLembur();
+  if (lembur.tampil === 'cek' && !lembur.cek) muatCekLembur();
 }
 function lemburTersaring() {
   var c = lembur.cari.toUpperCase().trim();
@@ -1157,7 +1162,43 @@ function lemburPerOrang(L) {
   });
   return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.n - a.n || a.nama.localeCompare(b.nama); });
 }
-function tampilLembur(t) { lembur.tampil = t; gambarLembur(); }
+function tampilLembur(t) {
+  lembur.tampil = t; isiSaringLembur(); gambarLembur();
+  if (t === 'cek' && !lembur.cek) muatCekLembur();
+}
+/* yang pulang lewat 18:30 / masuk hari libur di absensi, tapi belum diisi leader: baru dicari saat tombolnya diklik */
+function muatCekLembur() {
+  var b = lembur.bulan; lembur.cekGalat = '';
+  kirim('lemburCek', { bulan: b }).then(function (r) {
+    if (b !== lembur.bulan) return;
+    if (r.ok) lembur.cek = r; else lembur.cekGalat = r.pesan;
+    if (tabAktif === 'lembur' && $('lIsi')) { isiSaringLembur(); gambarLembur(); }
+  });
+}
+function menitPulang(j) { var p = j.split(':'), m = p[0] * 60 + +p[1]; return m < 360 ? m + 1440 : m; }
+function cekTersaring() {
+  var c = lembur.cari.toUpperCase().trim(), batas = menitPulang(lembur.lewat);
+  return ((lembur.cek && lembur.cek.isi) || []).filter(function (x) {
+    return (x.libur || menitPulang(x.pulang) > batas) && (!lembur.divisi || x.divisi === lembur.divisi) && (!lembur.wilayah || x.wilayah === lembur.wilayah) && (!c || x.nama.toUpperCase().indexOf(c) >= 0);
+  });
+}
+function gambarCekLembur() {
+  if (lembur.cekGalat) { $('lIsi').innerHTML = '<div class="kosong"><h3>Data absensi belum terbuka</h3><div class="redup">' + esc(lembur.cekGalat) + '</div></div>'; return; }
+  if (!lembur.cek) { $('lIsi').innerHTML = '<div class="kosong"><div class="redup">Mencocokkan absensi dengan isian leader...</div></div>'; return; }
+  var L = cekTersaring(), o = {};
+  L.forEach(function (x) { (o[x.nama] = o[x.nama] || []).push(x); });
+  var P = Object.keys(o).sort(function (a, b) { return o[b].length - o[a].length || a.localeCompare(b); });
+  var atas = '<div class="cek-atas"><div><b>' + P.length + ' orang</b> di Gudang, Audit, dan TS Aksesoris pulang lewat ' + lembur.lewat + ' atau masuk di hari libur, tapi belum ada di isian leader.' +
+    '<div class="sub">' + (lembur.cek.sampai ? 'Jam pulang DingTalk terbaca sampai ' + tglIndo(lembur.cek.sampai) + '.' : 'Jam pulang DingTalk bulan ini belum ada.') +
+    (lembur.cek.adaLibur ? '' : ' Absen hari Minggu dan tanggal merah bulan ini belum ada di App Laporan HRD, jadi belum bisa dicek.') + '</div></div>' +
+    '<label>Pulang lewat dari <select id="lLewat">' + ['18:30', '19:00', '20:00', '21:00'].map(function (j) { return '<option' + (j === lembur.lewat ? ' selected' : '') + '>' + j + '</option>'; }).join('') + '</select></label></div>';
+  $('lIsi').innerHTML = atas + (!P.length ? '<div class="kosong"><h3>Tidak ada nama</h3><div class="redup">Tidak ada yang belum diisi untuk pilihan ini.</div></div>' :
+    '<table class="lbr"><thead><tr><th>Karyawan</th><th class="n">Belum diisi</th><th>Tanggal dan jam pulang</th></tr></thead><tbody>' + P.map(function (n) {
+      var x = o[n][0];
+      return '<tr><td><div class="nm">' + esc(n) + '</div><div class="sub">' + esc([x.divisi, x.wilayah].filter(Boolean).join(' \u00b7 ')) + '</div></td><td class="n"><b>' + o[n].length + ' hari</b></td><td><div class="jam-cek">' +
+        o[n].map(function (y) { return '<span' + (y.libur ? ' class="libur"' : '') + '>' + tglIndo(y.tgl).replace(/ \d{4}$/, '') + ' <b>' + esc(y.pulang || 'masuk ' + y.masuk) + '</b>' + (y.libur ? ' ' + esc(y.libur) : '') + (y.batal ? ' (pernah dibatalkan)' : '') + '</span>'; }).join('') + '</div></td></tr>'; }).join('') + '</tbody></table>');
+  $('lLewat').addEventListener('change', function () { lembur.lewat = this.value; gambarCekLembur(); });
+}
 function gambarLembur() {
   if (tabAktif !== 'lembur' || !$('lIsi')) return;
   if (lembur.galat) { $('lJumlah').innerHTML = ''; $('lIsi').innerHTML = '<div class="kosong"><h3>Data lembur belum terbuka</h3><div class="redup">' + esc(lembur.galat) + '</div></div>'; return; }
@@ -1165,7 +1206,9 @@ function gambarLembur() {
   var L = lemburTersaring(), P = lemburPerOrang(L), hal = lembur.tampil;
   $('lJumlah').innerHTML = [['tanggal', 'Per tanggal', L.length + ' lembur'], ['orang', 'Per orang', P.length + ' orang']].map(function (a) {
     return '<button class="pil' + (hal === a[0] ? ' aktif' : '') + '" onclick="tampilLembur(\'' + a[0] + '\')">' + a[1] + ' <b>' + a[2] + '</b></button>'; }).join('') +
+    '<button class="pil' + (hal === 'cek' ? ' aktif' : '') + '" onclick="tampilLembur(\'cek\')">Cek yang belum diisi leader</button>' +
     '<span class="kanan"><a class="btn kecil" href="' + LINK_LEMBUR + '" target="_blank" rel="noopener">Isi lembur ' + ic('keluarPanah') + '</a></span>';
+  if (hal === 'cek') { gambarCekLembur(); return; }
   if (!L.length) { $('lIsi').innerHTML = '<div class="kosong"><h3>' + (lembur.isi.length ? 'Tidak ada yang cocok' : 'Belum ada lembur di ' + namaBulan(lembur.bulan)) + '</h3><div class="redup">' + (lembur.isi.length ? 'Coba ubah saringan atau kata pencarian.' : 'Data muncul setelah leader mengisi.') + '</div></div>'; return; }
   function siapa(x) { return '<div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc([x.divisi, x.wilayah].filter(Boolean).join(' \u00b7 ')) + '</div>'; }
   $('lIsi').innerHTML = hal === 'orang' ?
@@ -2142,10 +2185,19 @@ var LABEL_CARA = { nik: 'Lewat NIK', nama: 'Nama sama', mirip: 'Nama mirip', man
 function dataExcel(t) {
   if (t === 'lembur') {
     if (!lembur.isi) { alert('Data lembur belum selesai dimuat.'); return null; }
-    var LB = lemburTersaring(), judulL = 'Lembur ' + namaBulan(lembur.bulan);
-    if (!LB.length) { alert('Belum ada lembur untuk diunduh.'); return null; }
     var tglX = function (s) { return { jenis: 'tgl', v: Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)) / 864e5 + 25569 }; };
     var jamX = function (s, kosong) { var p = s.split(':'); return s ? { jenis: 'jam', v: (p[0] * 60 + +p[1]) / 1440 } : kosong; };
+    if (lembur.tampil === 'cek') {
+      if (!lembur.cek) { alert('Data absensi belum selesai dicocokkan.'); return null; }
+      var CK = cekTersaring(), judulC = 'Belum diisi leader ' + namaBulan(lembur.bulan);
+      if (!CK.length) { alert('Tidak ada nama untuk diunduh.'); return null; }
+      var lc = lembar('Belum diisi', judulC, '', ['Tanggal', 'Nama', 'Divisi', 'Wilayah', 'Jam masuk', 'Jam pulang', 'Hari libur', 'Catatan'],
+        CK.map(function (x) { return [tglX(x.tgl), x.nama, x.divisi, x.wilayah, jamX(x.masuk, ''), jamX(x.pulang, ''), x.libur, x.batal ? 'Pernah dibatalkan' : '']; }));
+      lc.keterangan = 'Portal HRD SKN \u00b7 data per ' + lembur.cek.waktu + ' \u00b7 pulang lewat ' + lembur.lewat + ' \u00b7 ' + ketSaring([['divisi', lembur.divisi], ['wilayah', lembur.wilayah], ['cari', lembur.cari]]);
+      return { nama: judulC, lembar: [lc] };
+    }
+    var LB = lemburTersaring(), judulL = 'Lembur ' + namaBulan(lembur.bulan);
+    if (!LB.length) { alert('Belum ada lembur untuk diunduh.'); return null; }
     var ksL = ketSaring([['divisi', lembur.divisi], ['wilayah', lembur.wilayah], ['RBN/SKN', lembur.pt], ['cari', lembur.cari]]);
     var rekapL = lembar('Rekap lembur', judulL, ksL, ['Tanggal', 'Nama', 'Divisi', 'Wilayah', 'Jam pulang', 'Keterangan', 'RBN/SKN', 'Jam DingTalk', 'Alasan beda jam', 'Diisi oleh'],
       LB.map(function (x) { return [tglX(x.tgl), x.nama, x.divisi, x.wilayah, jamX(x.jam, ''), x.ket, x.pt, jamX(x.ding, 'kosong'), x.alasan, x.oleh]; }));
