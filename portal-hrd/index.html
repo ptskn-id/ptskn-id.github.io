@@ -1225,7 +1225,7 @@ function gambarLembur() {
       return '<tr><td>' + siapa(p) + '</td><td class="n"><b>' + p.n + ' kali</b></td><td>' + p.tgl.join(', ') + '</td><td class="opsional">' + esc(p.ket.join(', ')) + '</td></tr>'; }).join('') + '</tbody></table>' :
     '<table class="lbr"><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Jam pulang</th><th class="opsional">Keterangan</th><th class="opsional">RBN/SKN</th><th class="opsional">Diisi</th><th></th></tr></thead><tbody>' + L.map(function (x) {
       return '<tr' + (x.alasan ? ' class="beda"' : '') + '><td class="w">' + tglIndo(x.tgl).replace(/ \d{4}$/, '') + '</td><td>' + siapa(x) + '<div class="sub hp-saja">' + esc(x.ket + ' \u00b7 ' + x.pt) + '</div></td>' +
-        '<td><b>' + esc(x.jam) + '</b>' + (x.alasan ? '<div class="sub">DingTalk ' + esc(x.ding || 'kosong') + '. ' + esc(x.alasan) + '</div>' : '') + '</td>' +
+        '<td><b>' + esc(x.jam) + '</b>' + (x.masuk ? '<div class="sub">Masuk ' + esc(x.masuk) + '</div>' : '') + (x.alasan ? '<div class="sub">DingTalk ' + esc(x.ding || 'kosong') + '. ' + esc(x.alasan) + '</div>' : '') + '</td>' +
         '<td class="opsional">' + esc(x.ket) + '</td><td class="opsional">' + esc(x.pt) + '</td><td class="opsional">' + esc(x.oleh) + '</td>' +
         '<td class="n"><button class="btn kecil" data-batal="' + esc(x.id) + '" onclick="batalLembur(this)">Batalkan</button></td></tr>'; }).join('') + '</tbody></table>';
 }
@@ -1327,7 +1327,7 @@ function barisLembur(sheets) {
       if (r.no <= no || !n) return;
       var j = jamExcel(r[k.p], s.geser), ms = k.m < 0 ? { j: '' } : jamExcel(r[k.m], s.geser), pt = String(k.b < 0 || r[k.b] == null ? '' : r[k.b]).toUpperCase();
       if (j.j && !j.ragu && ms.j && j.j >= '06:00' && j.j <= ms.j) j.ragu = 'Jam pulang lebih awal dari jam masuk (' + ms.j + ').';
-      out.push({ sheet: s.nama, no: r.no, t: tglExcel(r[k.t], s.geser), nx: n, j: j.j, ragu: j.ragu, ket: String(k.k < 0 || r[k.k] == null ? '' : r[k.k]).replace(/\s+/g, ' ').trim(), pt: /RBN/.test(pt) ? 'RBN' : /SKN/.test(pt) ? 'SKN' : '' });
+      out.push({ sheet: s.nama, no: r.no, t: tglExcel(r[k.t], s.geser), nx: n, m: ms.j, j: j.j, ragu: j.ragu, ket: String(k.k < 0 || r[k.k] == null ? '' : r[k.k]).replace(/\s+/g, ' ').trim(), pt: /RBN/.test(pt) ? 'RBN' : /SKN/.test(pt) ? 'SKN' : '' });
     });
   });
   return { baris: out, sheet: pakai };
@@ -1370,7 +1370,7 @@ function bukaExcelLembur(f) {
     if (unggahL !== u) return;
     if (!r.ok) throw new Error(r.pesan);
     u.hariIni = r.hariIni; u.kar = {}; r.karyawan.forEach(function (x) { u.kar[x.n] = x; });
-    u.ada = {}; r.ada.forEach(function (x) { u.ada[x] = 1; });
+    u.ada = {}; r.ada.forEach(function (x) { u.ada[x] = 1; }); u.tanpaMasuk = {}; (r.tanpaMasuk || []).forEach(function (x) { u.tanpaMasuk[x] = 1; });
     u.lain = uniq(((D && D.karyawan) || []).map(function (x) { return x.nama; })).filter(function (n) { return !u.kar[n]; });
     u.orang = {};
     u.baris.forEach(function (x) { if (!u.orang[x.nx]) { var c = cocokNamaLembur(x.nx, Object.keys(u.kar), u.lain); u.orang[x.nx] = { pilih: c.pilih, tanya: !c.yakin }; } });
@@ -1384,14 +1384,14 @@ function bukaExcelLembur(f) {
 function tutupUnggahLembur() { unggahL = null; $('lPesan').innerHTML = ''; gambarLembur(); }
 /* pilah baris: siap disimpan, sudah ada, atau masih ada yang harus dibetulkan */
 function pilahUnggah(u) {
-  var h = { siap: [], ada: [], tolak: [], kurang: 0 }, lihat = {};
+  var h = { siap: [], ada: [], masuk: [], tolak: [], kurang: 0 }, lihat = {};
   u.baris.forEach(function (x) {
     var n = u.orang[x.nx].pilih, kunci = x.t + '|' + n, k = u.kar[n];
     if (n === '-' || x.buang) return h.tolak.push([x, 'tidak dimasukkan']);
     if (!x.t) return h.tolak.push([x, 'tanggal tidak terbaca']);
     if (x.t > u.hariIni) return h.tolak.push([x, 'tanggal belum lewat']);
     if (k && k.r && x.t > k.r) return h.tolak.push([x, 'sudah resign ' + tglIndo(k.r)]);
-    if (n && u.ada[kunci]) return h.ada.push(x);
+    if (n && u.ada[kunci]) { h.ada.push(x); if (x.m && u.tanpaMasuk[kunci] && !lihat[kunci] && (x.pt || u.pt) && x.j) { lihat[kunci] = 1; h.masuk.push(x); } return; }
     if (n && lihat[kunci]) return h.tolak.push([x, 'dobel dengan baris lain di Excel']);
     if (n) lihat[kunci] = 1;
     if (!n || !x.j || !(x.pt || u.pt)) { h.kurang++; return; }
@@ -1416,33 +1416,33 @@ function gambarUnggahLembur() {
     return '<div class="tanya"><div><b>' + esc(x.nx) + '</b>, ' + tglIndo(x.t) + '<div class="sub">' + esc(x.ragu) + '</div></div><input type="time" data-jam="' + u.baris.indexOf(x) + '" value="' + x.j + '"' + (x.j ? '' : ' class="kosong-isi"') + ' aria-label="Jam pulang ' + esc(x.nx) + '"></div>'; }).join('');
   if (tanpaPt) s += '<h3>RBN atau SKN?</h3><div class="tanya"><div>' + tanpaPt + ' baris belum ada keterangan biayanya.</div><select id="ulPt"' + (u.pt ? '' : ' class="kosong-isi"') + ' aria-label="RBN atau SKN">' + ['', 'RBN', 'SKN'].map(function (p) { return '<option value="' + p + '"' + (p === (u.pt || '') ? ' selected' : '') + '>' + (p || 'Pilih...') + '</option>'; }).join('') + '</select></div>';
   if (baru.length) s += '<div class="pratinjau"><b>' + baru.length + ' nama baru</b> akan ditambahkan ke daftar lembur: ' + esc(baru.join(', ')) + '</div>';
-  if (h.ada.length) s += '<div class="pratinjau"><b>' + h.ada.length + ' lembur</b> sudah ada di Portal, jadi dilewati.</div>';
+  if (h.ada.length) s += '<div class="pratinjau"><b>' + h.ada.length + ' lembur</b> sudah ada di Portal, jadi dilewati.' + (h.masuk.length ? ' Jam masuk untuk ' + h.masuk.length + ' di antaranya belum ada dan akan dilengkapi.' : '') + '</div>';
   if (h.tolak.length) s += '<div class="pratinjau"><b>' + h.tolak.length + ' baris</b> tidak ikut disimpan: ' + h.tolak.map(function (a) { return esc(a[0].nx + (a[0].t ? ' ' + tglIndo(a[0].t) : ' baris ' + a[0].no) + ' (' + a[1] + ')'); }).join(', ') + '</div>';
-  s += '<div id="ulPesan"></div><div class="aksi"><button class="btn utama" id="ulSimpan"' + (h.kurang || !h.siap.length ? ' disabled' : '') + ' onclick="simpanUnggahLembur()">Simpan ' + h.siap.length + ' lembur</button><button class="btn" onclick="tutupUnggahLembur()">Batal</button>' +
+  s += '<div id="ulPesan"></div><div class="aksi"><button class="btn utama" id="ulSimpan"' + (h.kurang || !(h.siap.length + h.masuk.length) ? ' disabled' : '') + ' onclick="simpanUnggahLembur()">' + (h.siap.length || !h.masuk.length ? 'Simpan ' + h.siap.length + ' lembur' : 'Lengkapi ' + h.masuk.length + ' jam masuk') + '</button><button class="btn" onclick="tutupUnggahLembur()">Batal</button>' +
     (h.kurang ? '<span class="redup">' + h.kurang + ' baris masih perlu dilengkapi di atas.</span>' : '') + '</div>';
-  s += '<details' + (u.buka ? ' open' : '') + ' ontoggle="if(unggahL)unggahL.buka=this.open"><summary>Lihat semua yang akan disimpan</summary><table class="lbr"><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Jam pulang</th><th class="opsional">Keterangan</th><th>RBN/SKN</th></tr></thead><tbody>' + h.siap.map(function (x) {
+  s += '<details' + (u.buka ? ' open' : '') + ' ontoggle="if(unggahL)unggahL.buka=this.open"><summary>Lihat semua yang akan disimpan</summary><table class="lbr"><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Masuk</th><th>Pulang</th><th class="opsional">Keterangan</th><th>RBN/SKN</th></tr></thead><tbody>' + h.siap.map(function (x) {
     var n = u.orang[x.nx].pilih;
-    return '<tr><td class="w">' + tglIndo(x.t).replace(/ \d{4}$/, '') + '</td><td><div class="nm">' + esc(n) + '</div>' + (n.toUpperCase() === x.nx.toUpperCase() ? '' : '<div class="sub">Di Excel: ' + esc(x.nx) + '</div>') + '</td><td><b>' + x.j + '</b></td><td class="opsional">' + esc(x.ket || 'LEMBUR') + '</td><td>' + esc(x.pt || u.pt) + '</td></tr>'; }).join('') + '</tbody></table></details></div>';
+    return '<tr><td class="w">' + tglIndo(x.t).replace(/ \d{4}$/, '') + '</td><td><div class="nm">' + esc(n) + '</div>' + (n.toUpperCase() === x.nx.toUpperCase() ? '' : '<div class="sub">Di Excel: ' + esc(x.nx) + '</div>') + '</td><td>' + (x.m || '-') + '</td><td><b>' + x.j + '</b></td><td class="opsional">' + esc(x.ket || 'LEMBUR') + '</td><td>' + esc(x.pt || u.pt) + '</td></tr>'; }).join('') + '</tbody></table></details></div>';
   $('lIsi').innerHTML = s;
   [].forEach.call($('lIsi').querySelectorAll('[data-nx]'), function (e) { e.addEventListener('change', function () { u.orang[this.getAttribute('data-nx')].pilih = this.value; gambarUnggahLembur(); }); });
   [].forEach.call($('lIsi').querySelectorAll('[data-jam]'), function (e) { e.addEventListener('change', function () { u.baris[+this.getAttribute('data-jam')].j = this.value; gambarUnggahLembur(); }); });
   if ($('ulPt')) $('ulPt').addEventListener('change', function () { u.pt = this.value; gambarUnggahLembur(); });
 }
 function simpanUnggahLembur() {
-  var u = unggahL, h = pilahUnggah(u);
-  if (h.kurang || !h.siap.length) return;
-  u.sibuk = 'Menyimpan ' + h.siap.length + ' lembur...'; gambarLembur();
-  kirim('lemburUnggah', { isi: h.siap.map(function (x) { return { t: x.t, n: u.orang[x.nx].pilih, j: x.j, ket: x.ket, pt: x.pt || u.pt }; }) }).then(function (r) {
+  var u = unggahL, h = pilahUnggah(u), kirimL = h.siap.concat(h.masuk);
+  if (h.kurang || !kirimL.length) return;
+  u.sibuk = 'Menyimpan ' + kirimL.length + ' baris...'; gambarLembur();
+  kirim('lemburUnggah', { isi: kirimL.map(function (x) { return { t: x.t, n: u.orang[x.nx].pilih, m: x.m, j: x.j, ket: x.ket, pt: x.pt || u.pt }; }) }).then(function (r) {
     if (unggahL !== u) return;
     u.sibuk = '';
     if (!r.ok) { if (tabAktif === 'lembur' && $('lIsi')) { gambarLembur(); $('ulPesan').innerHTML = pesan('salah', esc(r.pesan)); } return; }
     unggahL = null;
-    var b = {}; h.siap.forEach(function (x) { var k = x.t.slice(0, 7); b[k] = (b[k] || 0) + 1; });
+    var b = {}; kirimL.forEach(function (x) { var k = x.t.slice(0, 7); b[k] = (b[k] || 0) + 1; });
     lembur.bulan = Object.keys(b).sort(function (x, y) { return b[y] - b[x]; })[0]; lembur.tampil = 'tanggal';
     lembur.cari = lembur.divisi = lembur.wilayah = lembur.pt = ''; lembur.isi = null; lembur.galat = '';
     if (tabAktif !== 'lembur') return;
     $('isi').innerHTML = htmlLembur(); pasangLembur();
-    $('lPesan').innerHTML = pesan('sukses', r.jumlah + ' lembur sudah disimpan.' + (r.lewat ? ' ' + r.lewat + ' sudah ada, dilewati.' : '') + (r.baru && r.baru.length ? ' Nama baru: ' + esc(r.baru.join(', ')) + '.' : ''));
+    $('lPesan').innerHTML = pesan('sukses', r.jumlah + ' lembur sudah disimpan.' + (r.lengkap ? ' ' + r.lengkap + ' jam masuk dilengkapi.' : '') + (r.lewat ? ' ' + r.lewat + ' sudah ada, dilewati.' : '') + (r.baru && r.baru.length ? ' Nama baru: ' + esc(r.baru.join(', ')) + '.' : ''));
   });
 }
 
@@ -2414,8 +2414,14 @@ function dataExcel(t) {
     var LB = lemburTersaring(), judulL = 'Lembur ' + namaBulan(lembur.bulan);
     if (!LB.length) { alert('Belum ada lembur untuk diunduh.'); return null; }
     var ksL = ketSaring([['divisi', lembur.divisi], ['wilayah', lembur.wilayah], ['RBN/SKN', lembur.pt], ['cari', lembur.cari]]);
-    var rekapL = lembar('Rekap lembur', judulL, ksL, ['Tanggal', 'Nama', 'Divisi', 'Wilayah', 'Jam pulang', 'Keterangan', 'RBN/SKN', 'Diisi oleh'], // untuk Finance: jam final saja, jam DingTalk tidak ikut
-      LB.map(function (x) { return [tglX(x.tgl), x.nama, x.divisi, x.wilayah, jamX(x.jam, ''), x.ket, x.pt, x.oleh]; }));
+    // untuk Finance: urut per nama lalu tanggal, 1 baris kosong antar orang, dan jam final saja (jam DingTalk tidak ikut)
+    var barisL = [], namaL = '';
+    LB.slice().sort(function (a, b) { return a.nama.localeCompare(b.nama) || (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0); }).forEach(function (x) {
+      if (namaL && namaL !== x.nama) barisL.push([]);
+      namaL = x.nama;
+      barisL.push([tglX(x.tgl), x.nama, x.divisi, x.wilayah, jamX(x.masuk || '', ''), jamX(x.jam, ''), x.ket, x.pt, x.oleh]);
+    });
+    var rekapL = lembar('Rekap lembur', judulL, ksL, ['Tanggal', 'Nama', 'Divisi', 'Wilayah', 'Jam masuk', 'Jam pulang', 'Keterangan', 'RBN/SKN', 'Diisi oleh'], barisL);
     var orangL = lembar('Per orang', judulL + ' per orang', ksL, ['No', 'Nama', 'Divisi', 'Wilayah', 'Jumlah lembur', 'RBN', 'SKN', 'Tanggal', 'Keterangan'],
       lemburPerOrang(LB).map(function (p, i) { return [i + 1, p.nama, p.divisi, p.wilayah, p.n, p.rbn, p.skn, p.tgl.join(', '), p.ket.join(', ')]; }));
     [rekapL, orangL].forEach(function (l) { l.keterangan = 'Portal HRD SKN \u00b7 data per ' + lembur.waktu + ' \u00b7 ' + ksL; });
