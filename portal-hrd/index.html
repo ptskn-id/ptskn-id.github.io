@@ -314,6 +314,13 @@
   .cek-atas>div{flex:1 1 300px} .cek-atas .sub{margin-top:3px}
   .jam-cek{display:flex;flex-wrap:wrap;gap:6px} .jam-cek span{white-space:nowrap;background:var(--garis-2);border-radius:8px;padding:3px 8px;font-size:12.5px} .jam-cek span.libur{background:var(--waspada-bg)}
   .lbr td{vertical-align:top} .lbr td.w,.lbr td.n{white-space:nowrap} .lbr tr.beda td,.lbr tr.beda:hover td{background:var(--waspada-bg)}
+  .dua-btn{display:flex;gap:8px;flex-wrap:wrap}
+  .ul{padding:4px 22px 22px} .ul h3{margin:20px 0 4px;font-size:15px} .ul .sub{margin-bottom:8px}
+  .ul .tanya{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--garis-2);font-size:13.5px}
+  .ul .tanya>div{flex:1 1 220px} .ul .tanya select,.ul .tanya input{flex:0 1 320px;min-width:0;max-width:100%;padding:8px 10px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;font:inherit}
+  .ul .tanya .kosong-isi{border-color:var(--aksen)}
+  .ul .aksi{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 0}
+  .ul details{margin-top:18px} .ul summary{cursor:pointer;font-weight:600;font-size:13.5px}
   .riw td{font-size:12.5px;vertical-align:top}
   .riw td.w{white-space:nowrap;color:var(--teks-2)}
   .riw .aksi-l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--teks-2)}
@@ -515,6 +522,7 @@ var IKON = {
   pintu: '<path d="M13.5 3.5H6.5a1.5 1.5 0 0 0-1.5 1.5v14a1.5 1.5 0 0 0 1.5 1.5h7"/><path d="M10 12h10.5"/><path d="m17 8.5 3.5 3.5-3.5 3.5"/>',
   tambahOrang: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M19 7.5v6M16 10.5h6"/>',
   keluarOrang: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 10.5h6"/>',
+  unggah: '<path d="M12 15V4"/><path d="m7 8.5 5-5 5 5"/><path d="M4.5 19.5h15"/>',
   unduh: '<path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M4.5 19.5h15"/>',
   dokumen: '<path d="M14 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8L14 3.5Z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>'
 };
@@ -540,7 +548,7 @@ function kirim(aksi, data) {
     });
   });
 }
-var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'fotoKtp', 'adminDataSurat', 'adminLihat', 'lemburBulan', 'lemburCek'];
+var AKSI_BACA = ['masuk', 'data', 'detail', 'isianBaru', 'fotoKtp', 'adminDataSurat', 'adminLihat', 'lemburBulan', 'lemburCek', 'lemburDaftar'];
 function hubungi(data, sisa) {
   return fetch(SERVER, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
     .then(function (r) { return r.json(); })
@@ -1200,13 +1208,15 @@ function gambarCekLembur() {
 }
 function gambarLembur() {
   if (tabAktif !== 'lembur' || !$('lIsi')) return;
+  $('lIsi').parentNode.querySelector('.alat').style.display = unggahL ? 'none' : ''; // saringan tidak dipakai saat memeriksa Excel
+  if (unggahL) { gambarUnggahLembur(); return; }
   if (lembur.galat) { $('lJumlah').innerHTML = ''; $('lIsi').innerHTML = '<div class="kosong"><h3>Data lembur belum terbuka</h3><div class="redup">' + esc(lembur.galat) + '</div></div>'; return; }
   if (!lembur.isi) { $('lJumlah').innerHTML = ''; $('lIsi').innerHTML = '<div class="kosong"><div class="redup">Memuat lembur ' + namaBulan(lembur.bulan) + '...</div></div>'; return; }
   var L = lemburTersaring(), P = lemburPerOrang(L), hal = lembur.tampil;
   $('lJumlah').innerHTML = [['tanggal', 'Per tanggal', L.length + ' lembur'], ['orang', 'Per orang', P.length + ' orang']].map(function (a) {
     return '<button class="pil' + (hal === a[0] ? ' aktif' : '') + '" onclick="tampilLembur(\'' + a[0] + '\')">' + a[1] + ' <b>' + a[2] + '</b></button>'; }).join('') +
     '<button class="pil' + (hal === 'cek' ? ' aktif' : '') + '" onclick="tampilLembur(\'cek\')">Cek yang belum diisi leader</button>' +
-    '<span class="kanan"><a class="btn kecil" href="' + LINK_LEMBUR + '" target="_blank" rel="noopener">Isi lembur ' + ic('keluarPanah') + '</a></span>';
+    '<span class="kanan dua-btn"><button class="btn kecil" onclick="pilihExcelLembur()">' + ic('unggah') + ' Upload Excel</button><a class="btn kecil" href="' + LINK_LEMBUR + '" target="_blank" rel="noopener">Isi lembur ' + ic('keluarPanah') + '</a></span>';
   if (hal === 'cek') { gambarCekLembur(); return; }
   if (!L.length) { $('lIsi').innerHTML = '<div class="kosong"><h3>' + (lembur.isi.length ? 'Tidak ada yang cocok' : 'Belum ada lembur di ' + namaBulan(lembur.bulan)) + '</h3><div class="redup">' + (lembur.isi.length ? 'Coba ubah saringan atau kata pencarian.' : 'Data muncul setelah leader mengisi.') + '</div></div>'; return; }
   function siapa(x) { return '<div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc([x.divisi, x.wilayah].filter(Boolean).join(' \u00b7 ')) + '</div>'; }
@@ -1227,6 +1237,212 @@ function batalLembur(tb) {
     if (r.ok && lembur.isi) lembur.isi = lembur.isi.filter(function (y) { return y.id !== id; });
     gambarLembur();
     if ($('lPesan')) $('lPesan').innerHTML = r.ok ? pesan('sukses', 'Lembur ' + esc(x.nama) + ' tanggal ' + tglIndo(x.tgl) + ' sudah dibatalkan.') : pesan('salah', esc(r.pesan));
+  });
+}
+
+/* ===== UPLOAD EXCEL LEMBUR: dibaca di browser, diperiksa HRD, baru disimpan ===== */
+var unggahL = null; // { nama, baris, kar, ada, orang: {nama di Excel: {pilih, saran, tanya}}, galat, sibuk }
+
+/* pembaca .xlsx kecil: daftar sheet -> baris -> sel (teks atau angka) */
+function bacaXlsx(buf) {
+  var b = new Uint8Array(buf), dv = new DataView(buf), i = b.length - 22, peta = {}, td = new TextDecoder('utf-8');
+  while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--;
+  if (i < 0) return Promise.reject(new Error('File ini bukan Excel .xlsx. Kalau masih .xls, simpan ulang sebagai .xlsx.'));
+  for (var n = dv.getUint16(i + 10, true), p = dv.getUint32(i + 16, true); n > 0; n--) {
+    var nl = dv.getUint16(p + 28, true);
+    peta[td.decode(b.subarray(p + 46, p + 46 + nl))] = { m: dv.getUint16(p + 10, true), c: dv.getUint32(p + 20, true), o: dv.getUint32(p + 42, true) };
+    p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  function teks(nama) {
+    var f = peta[nama]; if (!f) return Promise.resolve('');
+    var s = f.o + 30 + dv.getUint16(f.o + 26, true) + dv.getUint16(f.o + 28, true), d = b.subarray(s, s + f.c);
+    return f.m === 0 ? Promise.resolve(td.decode(d)) : new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  function xml(s) { return new DOMParser().parseFromString(s, 'application/xml'); }
+  function isiT(el) { return [].filter.call(el.getElementsByTagNameNS('*', 't'), function (t) { return t.parentNode.localName !== 'rPh'; }).map(function (t) { return t.textContent; }).join(''); }
+  function lembar(s, bersama) {
+    return [].map.call(xml(s).getElementsByTagNameNS('*', 'row'), function (r, urut) {
+      var sel = [];
+      [].forEach.call(r.getElementsByTagNameNS('*', 'c'), function (c, j) {
+        var ref = /^[A-Z]+/.exec(c.getAttribute('r') || ''), k = ref ? ref[0].split('').reduce(function (a, h) { return a * 26 + h.charCodeAt(0) - 64; }, 0) - 1 : j;
+        var v = c.getElementsByTagNameNS('*', 'v')[0], jenis = c.getAttribute('t');
+        sel[k] = jenis === 'inlineStr' ? isiT(c) : !v ? '' : jenis === 's' ? bersama[+v.textContent] || '' : jenis === 'str' ? v.textContent : jenis === 'e' ? '' : +v.textContent;
+      });
+      sel.no = +r.getAttribute('r') || urut + 1;
+      return sel;
+    });
+  }
+  return Promise.all([teks('xl/workbook.xml'), teks('xl/_rels/workbook.xml.rels'), teks('xl/sharedStrings.xml')]).then(function (a) {
+    if (!a[0]) throw new Error('File ini bukan Excel .xlsx.');
+    var rel = {}, bersama = a[2] ? [].map.call(xml(a[2]).getElementsByTagNameNS('*', 'si'), isiT) : [];
+    [].forEach.call(xml(a[1]).getElementsByTagNameNS('*', 'Relationship'), function (r) { rel[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/'); });
+    var wb = xml(a[0]), pr = wb.getElementsByTagNameNS('*', 'workbookPr')[0], geser = pr && /^(1|true)$/.test(pr.getAttribute('date1904') || '') ? 1462 : 0;
+    return Promise.all([].map.call(wb.getElementsByTagNameNS('*', 'sheet'), function (s) {
+      var id = s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || s.getAttribute('r:id');
+      return teks(rel[id]).then(function (x) {
+        var awal = x.split('</row>').slice(0, 15).join('</row>'), ujung = awal.length < x.length ? awal + '</row></sheetData></worksheet>' : x;
+        return { nama: s.getAttribute('name'), geser: geser, awal: lembar(ujung, bersama), semua: function () { return lembar(x, bersama); } }; // sheet besar (mis. absen DingTalk) cukup dilihat judulnya
+      });
+    }));
+  });
+}
+function dua(n) { return ('0' + n).slice(-2); }
+function tglExcel(v, geser) {
+  if (typeof v === 'number') return v > 20000 && v < 80000 ? new Date(Date.UTC(1899, 11, 30) + Math.floor(v + geser) * 864e5).toISOString().slice(0, 10) : '';
+  var s = String(v || '').trim(), m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s), t = m ? [m[1], m[2], m[3]] : (m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/.exec(s)) ? [m[3].length === 2 ? '20' + m[3] : m[3], m[2], m[1]] : null;
+  if (!t) return '';
+  t = t[0] + '-' + dua(+t[1]) + '-' + dua(+t[2]);
+  var d = new Date(t + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().slice(0, 10) === t ? t : '';
+}
+/* jam dari sel: { j: 'HH:mm', ragu: alasan }. "21.10" yang diubah Excel menjadi tanggal 21 Oktober dibaca balik 21:10 */
+function jamExcel(v, geser) {
+  function jadi(h, m, ragu) { return h < 24 && m < 60 ? { j: dua(h) + ':' + dua(m), ragu: ragu || '' } : { j: '', ragu: 'Jam ini tidak bisa dibaca.' }; }
+  if (v == null || v === '') return { j: '', ragu: 'Jam pulang kosong.' };
+  if (typeof v === 'number') {
+    if (v >= 0 && v < 1) { var x = Math.round(v * 1440) % 1440; return jadi(Math.floor(x / 60), x % 60); }
+    if (v < 24) return jadi(Math.floor(v), Math.round((v - Math.floor(v)) * 100));
+    var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v + geser) * 864e5), f = v - Math.floor(v);
+    if (f > 0) { var y = Math.round(f * 1440) % 1440; return jadi(Math.floor(y / 60), y % 60); }
+    return v > 20000 && v < 80000 ? jadi(d.getUTCDate(), d.getUTCMonth() + 1, 'Di Excel berubah jadi tanggal ' + tglIndo(d.toISOString().slice(0, 10)) + ', kemungkinan maksudnya ' + d.getUTCDate() + '.' + dua(d.getUTCMonth() + 1) + '.') : { j: '', ragu: 'Jam ini tidak bisa dibaca.' };
+  }
+  var m = /^\s*(\d{1,2})\s*[:.,]\s*(\d{2})(\s*[:.]\s*\d{2})?\s*$/.exec(v);
+  return m ? jadi(+m[1], +m[2]) : /^\s*\d{1,2}\s*$/.test(v) ? jadi(+v, 0) : { j: '', ragu: 'Jam "' + v + '" tidak bisa dibaca.' };
+}
+/* baris lembur dari semua sheet yang punya judul TANGGAL, NAMA, dan PULANG */
+function barisLembur(sheets) {
+  var out = [], pakai = [];
+  sheets.forEach(function (s) {
+    var k = null, no = 0;
+    s.awal.slice(0, 10).some(function (r) {
+      function cari(pola) { for (var i = 0; i < r.length; i++) if (pola.test(String(r[i] == null ? '' : r[i]).toUpperCase().replace(/\s+/g, ' ').trim())) return i; return -1; }
+      var x = { t: cari(/^(TANGGAL|TGL)/), n: cari(/^NAMA/), m: cari(/^(JAM )?MASUK/), p: cari(/^(JAM )?PULANG/), k: cari(/^KET/), b: cari(/^(BIAYA|RBN|SKN)/) };
+      if (x.t < 0 || x.n < 0 || x.p < 0) return false;
+      k = x; no = r.no; return true;
+    });
+    if (!k) return;
+    pakai.push(s.nama);
+    s.semua().forEach(function (r) {
+      var n = String(r[k.n] == null ? '' : r[k.n]).replace(/\s+/g, ' ').trim();
+      if (r.no <= no || !n) return;
+      var j = jamExcel(r[k.p], s.geser), ms = k.m < 0 ? { j: '' } : jamExcel(r[k.m], s.geser), pt = String(k.b < 0 || r[k.b] == null ? '' : r[k.b]).toUpperCase();
+      if (j.j && !j.ragu && ms.j && j.j >= '06:00' && j.j <= ms.j) j.ragu = 'Jam pulang lebih awal dari jam masuk (' + ms.j + ').';
+      out.push({ sheet: s.nama, no: r.no, t: tglExcel(r[k.t], s.geser), nx: n, j: j.j, ragu: j.ragu, ket: String(k.k < 0 || r[k.k] == null ? '' : r[k.k]).replace(/\s+/g, ' ').trim(), pt: /RBN/.test(pt) ? 'RBN' : /SKN/.test(pt) ? 'SKN' : '' });
+    });
+  });
+  return { baris: out, sheet: pakai };
+}
+/* cocokkan nama di Excel ke daftar: kembali { pilih, saran, yakin } */
+function cocokNamaLembur(nx, kar, lain) {
+  function kata(s) { return s.toUpperCase().replace(/[^A-Z]+/g, ' ').trim().split(' ').filter(function (x) { return x && !/^(M|MUHAMMAD|MUHAMAD|MOHAMMAD|MOHAMAD|MUHAMMED|MOH|MUH|MHD)$/.test(x); }); }
+  function rapat(s) { return s.toUpperCase().replace(/[^A-Z]+/g, ''); }
+  function mirip(a, b) {
+    var d = [], i, j; for (i = 0; i <= a.length; i++) { d[i] = [i]; for (j = 1; j <= b.length; j++) d[i][j] = i ? Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; }
+    return 1 - d[a.length][b.length] / Math.max(a.length, b.length, 1);
+  }
+  var A = kata(nx), R = rapat(nx);
+  function satu(L, uji) { var c = L.filter(uji); return c.length === 1 ? c[0] : ''; }
+  function sama(n) { return rapat(n) === R || (A.length && kata(n).join('') === A.join('')); }
+  function isiAda(n) { var B = kata(n); return A.length && B.length && (A.every(function (x) { return B.indexOf(x) >= 0; }) || B.every(function (x) { return A.indexOf(x) >= 0; })); }
+  function nilai(n) { var B = kata(n); return A.length && B.length ? A.reduce(function (s, x) { return s + Math.max.apply(null, B.map(function (y) { return mirip(x, y); })); }, 0) / A.length : 0; }
+  var p = satu(kar, sama) || satu(lain, sama) || satu(kar, isiAda);
+  if (p) return { pilih: p, yakin: true };
+  var u = kar.map(function (n) { return [nilai(n), n]; }).sort(function (a, b) { return b[0] - a[0]; });
+  if (u[0] && u[0][0] >= 0.85 && (!u[1] || u[0][0] - u[1][0] >= 0.15)) return { pilih: u[0][1], yakin: A.length > 1 };
+  p = satu(lain, isiAda);
+  if (p) return { pilih: p, yakin: false };
+  return { pilih: u[0] && u[0][0] >= 0.7 && (!u[1] || u[0][0] - u[1][0] >= 0.1) ? u[0][1] : '', yakin: false };
+}
+function pilihExcelLembur() {
+  var i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx';
+  i.addEventListener('change', function () { if (i.files[0]) bukaExcelLembur(i.files[0]); });
+  i.click();
+}
+function bukaExcelLembur(f) {
+  var u = unggahL = { nama: f.name, sibuk: 'Membaca ' + f.name + '...' };
+  $('lPesan').innerHTML = ''; gambarLembur();
+  f.arrayBuffer().then(bacaXlsx).then(function (s) {
+    var h = barisLembur(s);
+    if (!h.baris.length) throw new Error('Tidak ada lembur yang terbaca. Pastikan ada sheet dengan judul kolom TANGGAL, NAMA, dan PULANG.');
+    u.baris = h.baris; u.sheet = h.sheet;
+    return kirim('lemburDaftar', { bulan: uniq(h.baris.map(function (x) { return x.t.slice(0, 7); })) });
+  }).then(function (r) {
+    if (unggahL !== u) return;
+    if (!r.ok) throw new Error(r.pesan);
+    u.hariIni = r.hariIni; u.kar = {}; r.karyawan.forEach(function (x) { u.kar[x.n] = x; });
+    u.ada = {}; r.ada.forEach(function (x) { u.ada[x] = 1; });
+    u.lain = uniq(((D && D.karyawan) || []).map(function (x) { return x.nama; })).filter(function (n) { return !u.kar[n]; });
+    u.orang = {};
+    u.baris.forEach(function (x) { if (!u.orang[x.nx]) { var c = cocokNamaLembur(x.nx, Object.keys(u.kar), u.lain); u.orang[x.nx] = { pilih: c.pilih, tanya: !c.yakin }; } });
+    u.sibuk = ''; gambarLembur();
+  }).catch(function (e) {
+    if (unggahL !== u) return;
+    unggahL = null; gambarLembur();
+    $('lPesan').innerHTML = pesan('salah', esc(e.message || e));
+  });
+}
+function tutupUnggahLembur() { unggahL = null; $('lPesan').innerHTML = ''; gambarLembur(); }
+/* pilah baris: siap disimpan, sudah ada, atau masih ada yang harus dibetulkan */
+function pilahUnggah(u) {
+  var h = { siap: [], ada: [], tolak: [], kurang: 0 }, lihat = {};
+  u.baris.forEach(function (x) {
+    var n = u.orang[x.nx].pilih, kunci = x.t + '|' + n, k = u.kar[n];
+    if (n === '-' || x.buang) return h.tolak.push([x, 'tidak dimasukkan']);
+    if (!x.t) return h.tolak.push([x, 'tanggal tidak terbaca']);
+    if (x.t > u.hariIni) return h.tolak.push([x, 'tanggal belum lewat']);
+    if (k && k.r && x.t > k.r) return h.tolak.push([x, 'sudah resign ' + tglIndo(k.r)]);
+    if (n && u.ada[kunci]) return h.ada.push(x);
+    if (n && lihat[kunci]) return h.tolak.push([x, 'dobel dengan baris lain di Excel']);
+    if (n) lihat[kunci] = 1;
+    if (!n || !x.j || !(x.pt || u.pt)) { h.kurang++; return; }
+    h.siap.push(x);
+  });
+  return h;
+}
+function gambarUnggahLembur() {
+  var u = unggahL; $('lJumlah').innerHTML = '';
+  if (u.sibuk) { $('lIsi').innerHTML = '<div class="kosong"><span class="sedang">' + esc(u.sibuk) + '</span></div>'; return; }
+  var h = pilahUnggah(u), nx = Object.keys(u.orang), tanya = nx.filter(function (n) { return u.orang[n].tanya; }), ragu = u.baris.filter(function (x) { return x.ragu; }), tanpaPt = u.baris.filter(function (x) { return !x.pt; }).length;
+  var baru = uniq(nx.map(function (n) { return u.orang[n].pilih; }).filter(function (n) { return n && n !== '-' && !u.kar[n]; }));
+  function namaOpsi(p) {
+    function o(L) { return L.slice().sort().map(function (n) { return '<option' + (n === p ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>'; }).join(''); }
+    return '<option value="">Pilih nama...</option><option value="-"' + (p === '-' ? ' selected' : '') + '>Jangan dimasukkan</option><optgroup label="Daftar lembur">' + o(Object.keys(u.kar)) + '</optgroup><optgroup label="Karyawan lain">' + o(u.lain) + '</optgroup>';
+  }
+  function jml(n) { return u.baris.filter(function (x) { return x.nx === n; }).length; }
+  var s = '<div class="ul"><h3>' + esc(u.nama) + '</h3><div class="sub">' + u.baris.length + ' lembur terbaca dari sheet ' + esc(u.sheet.join(', ')) + '. Belum ada yang disimpan.</div>';
+  if (tanya.length) s += '<h3>Pastikan nama ini</h3>' + tanya.map(function (n) {
+    return '<div class="tanya"><div><b>' + esc(n) + '</b> <span class="redup">' + jml(n) + ' baris di Excel</span></div><select data-nx="' + esc(n) + '"' + (u.orang[n].pilih ? '' : ' class="kosong-isi"') + ' aria-label="Nama untuk ' + esc(n) + '">' + namaOpsi(u.orang[n].pilih) + '</select></div>'; }).join('');
+  if (ragu.length) s += '<h3>Pastikan jam pulang ini</h3>' + ragu.map(function (x) {
+    return '<div class="tanya"><div><b>' + esc(x.nx) + '</b>, ' + tglIndo(x.t) + '<div class="sub">' + esc(x.ragu) + '</div></div><input type="time" data-jam="' + u.baris.indexOf(x) + '" value="' + x.j + '"' + (x.j ? '' : ' class="kosong-isi"') + ' aria-label="Jam pulang ' + esc(x.nx) + '"></div>'; }).join('');
+  if (tanpaPt) s += '<h3>RBN atau SKN?</h3><div class="tanya"><div>' + tanpaPt + ' baris belum ada keterangan biayanya.</div><select id="ulPt"' + (u.pt ? '' : ' class="kosong-isi"') + ' aria-label="RBN atau SKN">' + ['', 'RBN', 'SKN'].map(function (p) { return '<option value="' + p + '"' + (p === (u.pt || '') ? ' selected' : '') + '>' + (p || 'Pilih...') + '</option>'; }).join('') + '</select></div>';
+  if (baru.length) s += '<div class="pratinjau"><b>' + baru.length + ' nama baru</b> akan ditambahkan ke daftar lembur: ' + esc(baru.join(', ')) + '</div>';
+  if (h.ada.length) s += '<div class="pratinjau"><b>' + h.ada.length + ' lembur</b> sudah ada di Portal, jadi dilewati.</div>';
+  if (h.tolak.length) s += '<div class="pratinjau"><b>' + h.tolak.length + ' baris</b> tidak ikut disimpan: ' + h.tolak.map(function (a) { return esc(a[0].nx + (a[0].t ? ' ' + tglIndo(a[0].t) : ' baris ' + a[0].no) + ' (' + a[1] + ')'); }).join(', ') + '</div>';
+  s += '<div id="ulPesan"></div><div class="aksi"><button class="btn utama" id="ulSimpan"' + (h.kurang || !h.siap.length ? ' disabled' : '') + ' onclick="simpanUnggahLembur()">Simpan ' + h.siap.length + ' lembur</button><button class="btn" onclick="tutupUnggahLembur()">Batal</button>' +
+    (h.kurang ? '<span class="redup">' + h.kurang + ' baris masih perlu dilengkapi di atas.</span>' : '') + '</div>';
+  s += '<details' + (u.buka ? ' open' : '') + ' ontoggle="if(unggahL)unggahL.buka=this.open"><summary>Lihat semua yang akan disimpan</summary><table class="lbr"><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Jam pulang</th><th class="opsional">Keterangan</th><th>RBN/SKN</th></tr></thead><tbody>' + h.siap.map(function (x) {
+    var n = u.orang[x.nx].pilih;
+    return '<tr><td class="w">' + tglIndo(x.t).replace(/ \d{4}$/, '') + '</td><td><div class="nm">' + esc(n) + '</div>' + (n.toUpperCase() === x.nx.toUpperCase() ? '' : '<div class="sub">Di Excel: ' + esc(x.nx) + '</div>') + '</td><td><b>' + x.j + '</b></td><td class="opsional">' + esc(x.ket || 'LEMBUR') + '</td><td>' + esc(x.pt || u.pt) + '</td></tr>'; }).join('') + '</tbody></table></details></div>';
+  $('lIsi').innerHTML = s;
+  [].forEach.call($('lIsi').querySelectorAll('[data-nx]'), function (e) { e.addEventListener('change', function () { u.orang[this.getAttribute('data-nx')].pilih = this.value; gambarUnggahLembur(); }); });
+  [].forEach.call($('lIsi').querySelectorAll('[data-jam]'), function (e) { e.addEventListener('change', function () { u.baris[+this.getAttribute('data-jam')].j = this.value; gambarUnggahLembur(); }); });
+  if ($('ulPt')) $('ulPt').addEventListener('change', function () { u.pt = this.value; gambarUnggahLembur(); });
+}
+function simpanUnggahLembur() {
+  var u = unggahL, h = pilahUnggah(u);
+  if (h.kurang || !h.siap.length) return;
+  u.sibuk = 'Menyimpan ' + h.siap.length + ' lembur...'; gambarLembur();
+  kirim('lemburUnggah', { isi: h.siap.map(function (x) { return { t: x.t, n: u.orang[x.nx].pilih, j: x.j, ket: x.ket, pt: x.pt || u.pt }; }) }).then(function (r) {
+    if (unggahL !== u) return;
+    u.sibuk = '';
+    if (!r.ok) { if (tabAktif === 'lembur' && $('lIsi')) { gambarLembur(); $('ulPesan').innerHTML = pesan('salah', esc(r.pesan)); } return; }
+    unggahL = null;
+    var b = {}; h.siap.forEach(function (x) { var k = x.t.slice(0, 7); b[k] = (b[k] || 0) + 1; });
+    lembur.bulan = Object.keys(b).sort(function (x, y) { return b[y] - b[x]; })[0]; lembur.tampil = 'tanggal';
+    lembur.cari = lembur.divisi = lembur.wilayah = lembur.pt = ''; lembur.isi = null; lembur.galat = '';
+    if (tabAktif !== 'lembur') return;
+    $('isi').innerHTML = htmlLembur(); pasangLembur();
+    $('lPesan').innerHTML = pesan('sukses', r.jumlah + ' lembur sudah disimpan.' + (r.lewat ? ' ' + r.lewat + ' sudah ada, dilewati.' : '') + (r.baru && r.baru.length ? ' Nama baru: ' + esc(r.baru.join(', ')) + '.' : ''));
   });
 }
 
