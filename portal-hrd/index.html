@@ -2414,9 +2414,8 @@ function dataExcel(t) {
     var LB = lemburTersaring(), judulL = 'Lembur ' + namaBulan(lembur.bulan);
     if (!LB.length) { alert('Belum ada lembur untuk diunduh.'); return null; }
     var ksL = ketSaring([['divisi', lembur.divisi], ['wilayah', lembur.wilayah], ['RBN/SKN', lembur.pt], ['cari', lembur.cari]]);
-    var rekapL = lembar('Rekap lembur', judulL, ksL, ['Tanggal', 'Nama', 'Divisi', 'Wilayah', 'Jam pulang', 'Keterangan', 'RBN/SKN', 'Jam DingTalk', 'Alasan beda jam', 'Diisi oleh'],
-      LB.map(function (x) { return [tglX(x.tgl), x.nama, x.divisi, x.wilayah, jamX(x.jam, ''), x.ket, x.pt, jamX(x.ding, 'kosong'), x.alasan, x.oleh]; }));
-    rekapL.kuning = LB.map(function (x) { return !!x.alasan; });
+    var rekapL = lembar('Rekap lembur', judulL, ksL, ['Tanggal', 'Nama', 'Divisi', 'Wilayah', 'Jam pulang', 'Keterangan', 'RBN/SKN', 'Diisi oleh'], // untuk Finance: jam final saja, jam DingTalk tidak ikut
+      LB.map(function (x) { return [tglX(x.tgl), x.nama, x.divisi, x.wilayah, jamX(x.jam, ''), x.ket, x.pt, x.oleh]; }));
     var orangL = lembar('Per orang', judulL + ' per orang', ksL, ['No', 'Nama', 'Divisi', 'Wilayah', 'Jumlah lembur', 'RBN', 'SKN', 'Tanggal', 'Keterangan'],
       lemburPerOrang(LB).map(function (p, i) { return [i + 1, p.nama, p.divisi, p.wilayah, p.n, p.rbn, p.skn, p.tgl.join(', '), p.ket.join(', ')]; }));
     [rekapL, orangL].forEach(function (l) { l.keterangan = 'Portal HRD SKN \u00b7 data per ' + lembur.waktu + ' \u00b7 ' + ksL; });
